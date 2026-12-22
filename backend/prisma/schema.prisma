@@ -16,7 +16,14 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  // Pooled connection string the API queries through. On Neon this is the
+  // `-pooler` host; on a local Postgres it is the plain one.
   url      = env("DATABASE_URL")
+  // Direct connection string, used only by `prisma migrate deploy`. A pooler in
+  // transaction mode cannot hold the session a migration needs, so migrations
+  // must not go through `url`. Vercel's Neon integration sets
+  // DATABASE_URL_UNPOOLED; docker compose points both at the same local server.
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 // ---------------------------------------------------------------------------
