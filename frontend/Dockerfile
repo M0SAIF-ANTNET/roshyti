@@ -12,9 +12,12 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Baked in as a fallback only: the running container reads NEXT_PUBLIC_API_URL at
-# request time, so the same image can point at any API.
-ARG NEXT_PUBLIC_API_URL=http://localhost:4000
+# Empty by default: the browser then calls the API on its own origin under /api
+# (see src/lib/api/base.ts), which is what a Vercel Services deployment needs -
+# no hostname baked into the bundle and no CORS. docker compose passes
+# NEXT_PUBLIC_API_URL=http://localhost:4000 explicitly to keep the two containers
+# on different ports working.
+ARG NEXT_PUBLIC_API_URL=""
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm run build
 
@@ -34,7 +37,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 USER nextjs
 EXPOSE 3000
 
+# PORT is read by the Next.js standalone server. Vercel overrides it from the
+# project PORT variable (8080); docker compose leaves the image default (3000).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 CMD ["node", "server.js"]
