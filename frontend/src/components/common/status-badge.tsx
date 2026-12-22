@@ -5,7 +5,7 @@ import { useI18n } from '@/lib/i18n';
 import type { DictKey } from '@/lib/i18n';
 import type { AllocationStatus, OrderStatus, PharmacyStatus, PrescriptionStatus, UserStatus } from '@/lib/api/types';
 
-type Kind = 'ORDER' | 'PRESCRIPTION' | 'ALLOCATION' | 'PHARMACY' | 'USER' | 'PAYMENT' | 'OPTIMIZATION' | 'PLAN';
+type Kind = 'ORDER' | 'PRESCRIPTION' | 'ALLOCATION' | 'PHARMACY' | 'USER' | 'PAYMENT' | 'OPTIMIZATION' | 'PLAN' | 'DOCTOR';
 
 const TONE: Record<string, 'default' | 'success' | 'warning' | 'destructive' | 'info' | 'secondary'> = {
   DRAFT: 'secondary',

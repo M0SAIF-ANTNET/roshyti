@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowRight, ClipboardPlus } from 'lucide-react';
+import { ArrowRight, ClipboardPlus, KeyRound } from 'lucide-react';
 import { EmptyState, ErrorState, PageHeader } from '@/components/common/states';
 import { Pagination } from '@/components/common/pagination';
 import { StatusBadge } from '@/components/common/status-badge';
@@ -33,12 +33,20 @@ export default function PrescriptionsPage() {
         title={t('prescriptions.title')}
         subtitle={t('prescriptions.subtitle')}
         actions={
-          <Button asChild size="lg">
-            <Link href="/prescriptions/new">
-              <ClipboardPlus />
-              {t('prescriptions.new')}
-            </Link>
-          </Button>
+          <>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/prescriptions/claim">
+                <KeyRound />
+                {t('rx.claimLink')}
+              </Link>
+            </Button>
+            <Button asChild size="lg">
+              <Link href="/prescriptions/new">
+                <ClipboardPlus />
+                {t('prescriptions.new')}
+              </Link>
+            </Button>
+          </>
         }
       />
 

@@ -3,11 +3,7 @@ import './globals.css';
 import { Providers } from '@/components/providers';
 import { plexArabic } from '@/lib/fonts';
 
-// Canonical/OpenGraph base. On Vercel the deployment URL is the honest default
-// until a custom domain is attached and set as NEXT_PUBLIC_SITE_URL.
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://roshyti.com');
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://roshyti.com';
 const DESCRIPTION =
   'منصة مصرية تقارن توافر الأدوية وأسعارها في الصيدليات المعتمدة وتبني خطة شراء كاملة من الروشتة.';
 
@@ -64,22 +60,17 @@ export const viewport: Viewport = {
 /**
  * The API origin is injected at request time so the container environment
  * (`NEXT_PUBLIC_API_URL`) wins over whatever was baked in at build time.
- *
- * Nothing is injected when the variable is unset, which is the Vercel case: the
- * client then resolves the API on its own origin under /api (see lib/api/base.ts).
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
   return (
     <html lang="ar" dir="rtl" className={plexArabic.variable} suppressHydrationWarning>
       <head>
-        {apiUrl ? (
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `window.__ROSHYTI_ENV__=${JSON.stringify({ apiUrl }).replace(/</g, '\\u003c')};`,
-            }}
-          />
-        ) : null}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.__ROSHYTI_ENV__=${JSON.stringify({ apiUrl }).replace(/</g, '\\u003c')};`,
+          }}
+        />
       </head>
       <body className="min-h-dvh bg-background text-foreground">
         <Providers>{children}</Providers>

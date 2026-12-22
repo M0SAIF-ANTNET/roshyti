@@ -2,19 +2,21 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ar } from './ar';
+import { arDoctor } from './ar-doctor';
 import { arPages } from './ar-pages';
 import { en } from './en';
+import { enDoctor } from './en-doctor';
 import { enPages } from './en-pages';
 import { enPortal } from './en-portal';
 
 export type Locale = 'ar' | 'en';
 export type Direction = 'rtl' | 'ltr';
-export type DictKey = keyof typeof ar | keyof typeof arPages;
+export type DictKey = keyof typeof ar | keyof typeof arPages | keyof typeof arDoctor;
 
 type Messages = Record<DictKey, string>;
 
-const AR = { ...ar, ...arPages } as Messages;
-const EN = { ...en, ...enPages, ...enPortal } as Messages;
+const AR = { ...ar, ...arPages, ...arDoctor } as Messages;
+const EN = { ...en, ...enPages, ...enPortal, ...enDoctor } as Messages;
 
 const MESSAGES: Record<Locale, Messages> = { ar: AR, en: EN };
 const STORAGE_KEY = 'roshyti.locale';

@@ -90,6 +90,11 @@ export default function RegisterPage() {
             {t('auth.register.pharmacyLink')}
           </Link>
         </p>
+        <p>
+          <Link href="/register/doctor" className="text-muted-foreground transition-colors hover:text-foreground">
+            {t('doctor.registerLink')}
+          </Link>
+        </p>
       </div>
     </div>
   );

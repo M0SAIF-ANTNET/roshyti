@@ -38,6 +38,8 @@ export default function PortalOrderDetailPage() {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [nextStatus, setNextStatus] = useState<string>('PROCESSING');
+  const [checkNote, setCheckNote] = useState('');
+  const [verdict, setVerdict] = useState<{ valid: boolean; reason: string } | null>(null);
 
   if (query.isLoading) {
     return (
@@ -50,8 +52,11 @@ export default function PortalOrderDetailPage() {
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   if (!query.data) return null;
 
-  const { allocation, order, myItems, patientContact } = query.data;
+  const { allocation, order, myItems, patientContact, prescriptionCheck, prescriptionRequired } = query.data;
   const canConfirm = allocation.status === 'PENDING_CONFIRMATION';
+  const electronic = order.prescription?.origin === 'ELECTRONIC';
+  /** The API refuses these until this pharmacy has recorded its check. */
+  const gated: OrderStatus[] = ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED'];
 
   return (
     <div className="space-y-6">
@@ -150,6 +155,68 @@ export default function PortalOrderDetailPage() {
           )}
 
           <section className="space-y-3 rounded-lg border border-border bg-card p-5">
+            <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.prescriptionCheck')}</h2>
+
+            {!prescriptionRequired ? (
+              <p className="text-[12.5px] leading-relaxed text-muted-foreground">{t('portal.noPrescription')}</p>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                  <span className="text-muted-foreground">{electronic ? t('portal.electronicRx') : t('portal.manualRx')}</span>
+                  {prescriptionCheck ? (
+                    <span className="text-success">{t('portal.checkDoneAt')} · {formatDateTime(prescriptionCheck.checkedAt, locale)}</span>
+                  ) : (
+                    <span className="text-warning">{t('portal.checkPending')}</span>
+                  )}
+                </div>
+
+                {verdict && (
+                  <p
+                    className={
+                      verdict.valid
+                        ? 'rounded-md border border-success/30 bg-success-soft p-2.5 text-[12px] font-medium text-success'
+                        : 'rounded-md border border-destructive/30 bg-destructive-soft p-2.5 text-[12px] font-medium text-destructive'
+                    }
+                  >
+                    {verdict.valid ? t('portal.signatureValid') : t('portal.signatureInvalid')}
+                  </p>
+                )}
+
+                <p className="text-[11.5px] leading-relaxed text-muted-foreground">{t('portal.checkBody')}</p>
+
+                {!prescriptionCheck && (
+                  <Textarea
+                    value={checkNote}
+                    onChange={(event) => setCheckNote(event.target.value)}
+                    placeholder={t('portal.checkNote')}
+                    rows={2}
+                    maxLength={300}
+                  />
+                )}
+
+                <Button
+                  className="w-full"
+                  variant={prescriptionCheck ? 'ghost' : 'outline'}
+                  loading={actions.prescriptionCheck.isPending}
+                  onClick={async () => {
+                    try {
+                      const result = await actions.prescriptionCheck.mutateAsync(checkNote.trim() || undefined);
+                      setVerdict({ valid: result.electronicSignatureValid, reason: result.signatureReason });
+                      toast.success(t('portal.checked'));
+                    } catch (error) {
+                      toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
+                    }
+                  }}
+                >
+                  {t('portal.checkSubmit')}
+                </Button>
+
+                <p className="text-[11px] leading-relaxed text-muted-foreground">{t('portal.signatureNote')}</p>
+              </>
+            )}
+          </section>
+
+          <section className="space-y-3 rounded-lg border border-border bg-card p-5">
             <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.advance')}</h2>
             {canConfirm && (
               <Button
@@ -186,6 +253,10 @@ export default function PortalOrderDetailPage() {
               className="w-full"
               loading={actions.updateStatus.isPending}
               onClick={async () => {
+                if (prescriptionRequired && !prescriptionCheck && gated.includes(nextStatus as OrderStatus)) {
+                  toast.error(t('portal.checkRequired'));
+                  return;
+                }
                 try {
                   await actions.updateStatus.mutateAsync({ status: nextStatus as OrderStatus });
                   toast.success(t('portal.statusUpdated'));

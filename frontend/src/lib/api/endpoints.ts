@@ -1,6 +1,7 @@
 import { apiFetch } from './client';
 import type {
   Address,
+  AdminDoctor,
   AdminAnalytics,
   AdminOrder,
   AdminPharmacy,
@@ -8,12 +9,15 @@ import type {
   AppNotification,
   AuditLogEntry,
   AuthResponse,
+  ClaimedPrescription,
   ConfirmPrescriptionResult,
   CreateOrderResult,
+  DoctorProfileMe,
   FulfillmentPlan,
   ImportResult,
   InventoryHistoryRow,
   InventoryRow,
+  IssuedPrescription,
   MeResponse,
   Medicine,
   MedicineAvailability,
@@ -29,6 +33,9 @@ import type {
   PharmacyProfile,
   PharmacySummary,
   Prescription,
+  PrescriptionCheckResult,
+  PrescriptionOcrResult,
+  PrescriptionVerification,
   PrescriptionStatus,
   UserStatus,
   OperatingHour,
@@ -56,6 +63,15 @@ export interface RegisterPharmacyInput extends RegisterPatientInput {
   deliveryRadiusKm?: number;
 }
 
+export interface RegisterDoctorInput extends RegisterPatientInput {
+  licenseNumber: string;
+  specialty: string;
+  clinicName: string;
+  clinicAddress: string;
+  latitude?: number;
+  longitude?: number;
+}
+
 export const authApi = {
   login: (identifier: string, password: string) =>
     apiFetch<AuthResponse>('/auth/login', { method: 'POST', body: { identifier, password }, auth: false }),
@@ -63,6 +79,9 @@ export const authApi = {
     apiFetch<AuthResponse>('/auth/register', { method: 'POST', body: input, auth: false }),
   registerPharmacy: (input: RegisterPharmacyInput) =>
     apiFetch<AuthResponse>('/auth/register/pharmacy', { method: 'POST', body: input, auth: false }),
+  /** The account and its doctor profile start PENDING; login is refused until approval. */
+  registerDoctor: (input: RegisterDoctorInput) =>
+    apiFetch<AuthResponse>('/auth/register/doctor', { method: 'POST', body: input, auth: false }),
   me: () => apiFetch<MeResponse>('/auth/me'),
   logout: (refreshToken: string) => apiFetch<{ success: true }>('/auth/logout', { method: 'POST', body: { refreshToken } }),
   requestReset: (identifier: string) =>
@@ -211,18 +230,59 @@ export const prescriptionsApi = {
   deleteFile: (id: string, fileId: string) =>
     apiFetch<{ success: true }>(`/prescriptions/${id}/files/${fileId}`, { method: 'DELETE' }),
   fileUrl: (id: string, fileId: string) => `/prescriptions/${id}/files/${fileId}`,
+  /** Redeems a claim code a doctor issued; the prescription becomes this patient's. */
+  claim: (code: string) =>
+    apiFetch<ClaimedPrescription>('/prescriptions/claim', { method: 'POST', body: { code } }),
+  /** Anonymous: a pharmacy can check a code without an account. Always answers 200. */
+  verify: (code: string) =>
+    apiFetch<PrescriptionVerification>(`/prescriptions/verify/${encodeURIComponent(code)}`, { auth: false }),
+  /**
+   * Sends the photo or PDF to the OCR endpoint. It never adds an item: the
+   * suggestions come back for the patient to accept one at a time.
+   */
+  ocr: (id: string, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiFetch<PrescriptionOcrResult>(`/prescriptions/${id}/ocr`, { method: 'POST', formData });
+  },
+};
+
+/* ---------------------------------------------------------------- doctors */
+
+export interface DoctorPrescriptionInput {
+  patientPhone?: string;
+  patientEmail?: string;
+  issueClaimCode?: boolean;
+  issuedAt?: string;
+  notes?: string;
+  items: { medicineId: string; quantity: number; dosage?: string; instructions?: string }[];
+}
+
+export const doctorsApi = {
+  profile: () => apiFetch<DoctorProfileMe>('/doctor/profile'),
+  prescriptions: (params: { page?: number; limit?: number }) =>
+    apiFetch<Paginated<Prescription>>('/doctor/prescriptions', { query: { ...params } }),
+  prescription: (id: string) => apiFetch<Prescription>(`/doctor/prescriptions/${id}`),
+  /** Signs on the server. Exactly one of patientPhone, patientEmail or issueClaimCode. */
+  issue: (input: DoctorPrescriptionInput) =>
+    apiFetch<IssuedPrescription>('/doctor/prescriptions', { method: 'POST', body: input }),
 };
 
 /* ----------------------------------------------------------- optimization */
 
+export interface CreateOptimizationInput {
+  /** A confirmed prescription, or omit it and send items for a direct purchase. */
+  prescriptionId?: string;
+  items?: { medicineId: string; quantity: number }[];
+  addressId?: string;
+  fulfillmentMethod: 'DELIVERY' | 'PICKUP';
+  maxDeliveryMinutes?: number;
+  priority?: string;
+}
+
 export const optimizationApi = {
-  create: (input: {
-    prescriptionId: string;
-    addressId?: string;
-    fulfillmentMethod: 'DELIVERY' | 'PICKUP';
-    maxDeliveryMinutes?: number;
-    priority?: string;
-  }) => apiFetch<OptimizationResult>('/optimization/requests', { method: 'POST', body: input }),
+  create: (input: CreateOptimizationInput) =>
+    apiFetch<OptimizationResult>('/optimization/requests', { method: 'POST', body: input }),
   getRequest: (id: string) => apiFetch<OptimizationRequestDetail>(`/optimization/requests/${id}`),
   listPlans: (id: string) =>
     apiFetch<{ requestId: string; status: string; plans: FulfillmentPlan[] }>(`/optimization/requests/${id}/plans`),
@@ -277,6 +337,9 @@ export const pharmacyPortalApi = {
     apiFetch<{ status: OrderStatus }>(`/pharmacy/orders/${id}/reject`, { method: 'POST', body: { reason } }),
   updateStatus: (id: string, status: OrderStatus, note?: string) =>
     apiFetch<{ status: OrderStatus }>(`/pharmacy/orders/${id}/status`, { method: 'POST', body: { status, note } }),
+  /** Required before the allocation can reach ready or completed. */
+  prescriptionCheck: (id: string, note?: string) =>
+    apiFetch<PrescriptionCheckResult>(`/pharmacy/orders/${id}/prescription-check`, { method: 'POST', body: { note } }),
 };
 
 /* ------------------------------------------------------------------ admin */
@@ -294,6 +357,13 @@ export const adminApi = {
     apiFetch<AdminPharmacy>(`/admin/pharmacies/${id}/reject`, { method: 'POST', body: { reason } }),
   suspendPharmacy: (id: string, reason: string) =>
     apiFetch<AdminPharmacy>(`/admin/pharmacies/${id}/suspend`, { method: 'POST', body: { reason } }),
+  doctors: (params: { page?: number; limit?: number; status?: string; q?: string }) =>
+    apiFetch<Paginated<AdminDoctor>>('/admin/doctors', { query: { ...params } }),
+  approveDoctor: (id: string) => apiFetch<AdminDoctor>(`/admin/doctors/${id}/approve`, { method: 'POST' }),
+  rejectDoctor: (id: string, reason: string) =>
+    apiFetch<AdminDoctor>(`/admin/doctors/${id}/reject`, { method: 'POST', body: { reason } }),
+  suspendDoctor: (id: string, reason: string) =>
+    apiFetch<AdminDoctor>(`/admin/doctors/${id}/suspend`, { method: 'POST', body: { reason } }),
   orders: (params: { page?: number; limit?: number; status?: string; q?: string }) =>
     apiFetch<Paginated<AdminOrder>>('/admin/orders', { query: { ...params } }),
   inventory: (params: { page?: number; limit?: number; q?: string; lowStock?: string }) =>

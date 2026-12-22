@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import {
   adminApi,
   customersApi,
+  doctorsApi,
   inventoryApi,
   medicinesApi,
   notificationsApi,
@@ -15,6 +16,7 @@ import {
   type AddressInput,
   type InventoryParams,
   type MedicineInput,
+  type DoctorPrescriptionInput,
   type MedicineSearchParams,
   type PharmacySearchParams,
   type PrescriptionItemInput,
@@ -46,6 +48,11 @@ export const qk = {
   adminPharmacies: (params: Record<string, unknown>) => ['admin', 'pharmacies', params] as const,
   adminOrders: (params: Record<string, unknown>) => ['admin', 'orders', params] as const,
   adminAudit: (params: Record<string, unknown>) => ['admin', 'audit', params] as const,
+  adminDoctors: (params: Record<string, unknown>) => ['admin', 'doctors', params] as const,
+  doctorProfile: ['doctor', 'profile'] as const,
+  doctorPrescriptions: (params: { page?: number }) => ['doctor', 'prescriptions', params] as const,
+  doctorPrescription: (id: string) => ['doctor', 'prescription', id] as const,
+  verification: (code: string) => ['prescription', 'verify', code] as const,
 };
 
 function useInvalidate() {
@@ -316,7 +323,71 @@ export function usePortalOrderActions(id: string) {
       pharmacyPortalApi.updateStatus(id, status, note),
     onSuccess: refresh,
   });
-  return { confirm, reject, updateStatus };
+  const prescriptionCheck = useMutation({
+    mutationFn: (note?: string) => pharmacyPortalApi.prescriptionCheck(id, note),
+    onSuccess: refresh,
+  });
+  return { confirm, reject, updateStatus, prescriptionCheck };
+}
+
+/* ------------------------------------------------- doctors and e-prescriptions */
+
+export function useDoctorProfile() {
+  return useQuery({ queryKey: qk.doctorProfile, queryFn: () => doctorsApi.profile(), retry: false });
+}
+
+export function useDoctorPrescriptions(params: { page?: number }) {
+  return useQuery({
+    queryKey: qk.doctorPrescriptions(params),
+    queryFn: () => doctorsApi.prescriptions({ ...params, limit: 20 }),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useDoctorPrescription(id: string | null) {
+  return useQuery({
+    queryKey: qk.doctorPrescription(id ?? ''),
+    queryFn: () => doctorsApi.prescription(id as string),
+    enabled: Boolean(id),
+  });
+}
+
+export function useIssuePrescription() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: DoctorPrescriptionInput) => doctorsApi.issue(input),
+    onSuccess: () => invalidate([['doctor'], ['prescriptions']]),
+  });
+}
+
+export function useClaimPrescription() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (code: string) => prescriptionsApi.claim(code),
+    onSuccess: () => invalidate([['prescriptions']]),
+  });
+}
+
+/**
+ * The anonymous signature check. It is the only place that may call a
+ * prescription "verified", so the UI keeps it to signed electronic ones.
+ */
+export function usePrescriptionVerification(code: string | null | undefined) {
+  return useQuery({
+    queryKey: qk.verification(code ?? ''),
+    queryFn: () => prescriptionsApi.verify(code as string),
+    enabled: Boolean(code),
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+export function usePrescriptionOcr(id: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (file: File) => prescriptionsApi.ocr(id, file),
+    onSuccess: () => invalidate([qk.prescription(id)]),
+  });
 }
 
 export function useAdminAnalytics() {
@@ -335,6 +406,14 @@ export function useAdminPharmacies(params: { page?: number; status?: string; q?:
   return useQuery({
     queryKey: qk.adminPharmacies(params),
     queryFn: () => adminApi.pharmacies({ ...params, limit: 20 }),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useAdminDoctors(params: { page?: number; status?: string; q?: string }) {
+  return useQuery({
+    queryKey: qk.adminDoctors(params),
+    queryFn: () => adminApi.doctors({ ...params, limit: 20 }),
     placeholderData: (previous) => previous,
   });
 }
@@ -385,5 +464,25 @@ export function useAdminMutations() {
     mutationFn: (id: string) => medicinesApi.deactivate(id),
     onSuccess: refresh,
   });
-  return { updateUser, approvePharmacy, rejectPharmacy, suspendPharmacy, createMedicine, updateMedicine, deactivateMedicine };
+  const approveDoctor = useMutation({ mutationFn: (id: string) => adminApi.approveDoctor(id), onSuccess: refresh });
+  const rejectDoctor = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => adminApi.rejectDoctor(id, reason),
+    onSuccess: refresh,
+  });
+  const suspendDoctor = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => adminApi.suspendDoctor(id, reason),
+    onSuccess: refresh,
+  });
+  return {
+    updateUser,
+    approvePharmacy,
+    rejectPharmacy,
+    suspendPharmacy,
+    createMedicine,
+    updateMedicine,
+    deactivateMedicine,
+    approveDoctor,
+    rejectDoctor,
+    suspendDoctor,
+  };
 }

@@ -78,10 +78,17 @@ export default function OptimizationPage() {
         title={t('optimization.title')}
         subtitle={t('optimization.subtitle')}
         actions={
-          <Button variant="outline" size="sm" onClick={() => router.push(`/prescriptions/${request.prescriptionId}`)}>
-            {t('prescriptions.title')}
-            <ArrowRight className="rtl:rotate-180" aria-hidden />
-          </Button>
+          request.prescriptionId ? (
+            <Button variant="outline" size="sm" onClick={() => router.push(`/prescriptions/${request.prescriptionId}`)}>
+              {t('prescriptions.title')}
+              <ArrowRight className="rtl:rotate-180" aria-hidden />
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => router.push('/basket')}>
+              {t('basket.title')}
+              <ArrowRight className="rtl:rotate-180" aria-hidden />
+            </Button>
+          )
         }
       />
 
@@ -132,7 +139,12 @@ export default function OptimizationPage() {
                 </div>
               )}
 
-              <Button variant="outline" size="sm" className="mt-5" onClick={() => router.push(`/prescriptions/${request.prescriptionId}`)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-5"
+                onClick={() => router.push(request.prescriptionId ? `/prescriptions/${request.prescriptionId}` : '/basket')}
+              >
                 {t('optimization.requestNew')}
               </Button>
             </div>

@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { ErrorState, Labeled, PageHeader } from '@/components/common/states';
 import { Money } from '@/components/common/money';
+import { ElectronicPrescriptionPanel } from '@/components/prescriptions/electronic-prescription-panel';
+import { OcrPanel } from '@/components/prescriptions/ocr-panel';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -132,6 +134,8 @@ export default function PrescriptionDetailPage() {
         actions={<StatusBadge kind="PRESCRIPTION" status={prescription.status} />}
       />
 
+      <ElectronicPrescriptionPanel prescription={prescription} />
+
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
         <div className="space-y-10">
           <section aria-labelledby="items-heading">
@@ -230,6 +234,10 @@ export default function PrescriptionDetailPage() {
               </ul>
             )}
           </section>
+
+          {prescription.status !== 'CANCELLED' && prescription.status !== 'FULFILLED' && (
+            <OcrPanel prescriptionId={prescription.id} />
+          )}
 
           {prescription.optimizationRequests && prescription.optimizationRequests.length > 0 && (
             <section aria-labelledby="requests-heading">

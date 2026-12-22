@@ -1,6 +1,9 @@
 /** Types mirroring the NestJS API exactly. Money is always a decimal string. */
 
-export type Role = 'PATIENT' | 'PHARMACY' | 'ADMIN';
+export type Role = 'PATIENT' | 'PHARMACY' | 'ADMIN' | 'DOCTOR';
+export type DoctorStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+export type PrescriptionOrigin = 'MANUAL' | 'SCANNED' | 'ELECTRONIC';
+export type SignatureReason = 'OK' | 'NOT_ELECTRONIC' | 'UNSIGNED' | 'SIGNATURE_MISMATCH' | 'NO_DOCTOR';
 export type UserStatus = 'ACTIVE' | 'SUSPENDED' | 'PENDING';
 export type PharmacyStatus = 'PENDING' | 'APPROVED' | 'SUSPENDED' | 'REJECTED';
 export type PrescriptionStatus =
@@ -77,6 +80,17 @@ export interface ApiErrorBody {
   message: string | string[];
   path?: string;
   timestamp?: string;
+  /** Present on the 400 the prescription rule returns. */
+  blockingMedicines?: BlockingMedicine[];
+  /** Present on the 400 the order path returns. */
+  prescriptionCheck?: 'MISSING' | 'NOT_CONFIRMED' | 'BAD_SIGNATURE' | 'EMPTY';
+}
+
+/** One medicine the server refused to plan or sell without a prescription. */
+export interface BlockingMedicine {
+  medicineId: string;
+  name: string;
+  reason: 'PRESCRIPTION_REQUIRED' | 'NOT_ON_CONFIRMED_PRESCRIPTION';
 }
 
 export interface AuthUser {
@@ -252,7 +266,19 @@ export interface PrescriptionItem {
   strength: string | null;
   dosageForm: DosageForm | null;
   quantity: number;
+  /** Only set on a doctor-issued item. */
+  dosage?: string | null;
+  instructions?: string | null;
   notes: string | null;
+}
+
+/** A pharmacist at one pharmacy states they looked at the original document. */
+export interface PrescriptionDispensingCheck {
+  id: string;
+  checkedAt: string;
+  checkedByUserId: string;
+  note: string | null;
+  pharmacy?: { id: string; name: string } | null;
 }
 
 export interface PrescriptionFile {
@@ -266,8 +292,22 @@ export interface PrescriptionFile {
 
 export interface Prescription {
   id: string;
-  patientId: string;
+  /** Null while an electronic prescription is still an unclaimed claim-code draft. */
+  patientId: string | null;
   status: PrescriptionStatus;
+  origin?: PrescriptionOrigin;
+  doctorId?: string | null;
+  signature?: string | null;
+  signaturePayloadHash?: string | null;
+  signedAt?: string | null;
+  /** Short code any pharmacy can check; never carries the patient or the medicines. */
+  verificationCode?: string | null;
+  claimCode?: string | null;
+  claimCodeExpiresAt?: string | null;
+  claimedAt?: string | null;
+  dispensingChecks?: PrescriptionDispensingCheck[];
+  doctor?: { id: string; fullName: string; licenseNumber: string; specialty?: string } | null;
+  patient?: { id: string; fullName: string; phone: string; email?: string } | null;
   doctorName: string | null;
   issuedAt: string | null;
   notes: string | null;
@@ -341,7 +381,9 @@ export interface FulfillmentPlan {
 export interface OptimizationRequestDetail {
   id: string;
   patientId: string;
-  prescriptionId: string;
+  /** Null when the request was a direct basket. */
+  prescriptionId: string | null;
+  kind?: 'PRESCRIPTION' | 'DIRECT';
   addressId: string | null;
   fulfillmentMethod: FulfillmentMethod;
   maxDeliveryMinutes: number | null;
@@ -460,7 +502,9 @@ export interface Order {
   id: string;
   orderNumber: string;
   patientId: string;
-  prescriptionId: string;
+  /** Null on a direct over-the-counter purchase. */
+  prescriptionId: string | null;
+  origin?: 'PRESCRIPTION_PLAN' | 'DIRECT_PURCHASE';
   planId: string | null;
   status: OrderStatus;
   fulfillmentMethod: FulfillmentMethod;
@@ -485,7 +529,7 @@ export interface Order {
   deliveryTasks: DeliveryTask[];
   statusEvents: OrderStatusEvent[];
   address: Address | null;
-  prescription?: { id: string; status: PrescriptionStatus; doctorName: string | null };
+  prescription?: { id: string; status: PrescriptionStatus; doctorName: string | null; origin?: PrescriptionOrigin };
   patient?: { id: string; fullName: string; phone: string };
 }
 
@@ -551,7 +595,22 @@ export interface PharmacyOrderDetail {
   allocation: PharmacyOrderAllocation;
   order: Order;
   myItems: OrderItem[];
+  /** This pharmacy's own check of the original document, when it recorded one. */
+  prescriptionCheck: { id: string; checkedAt: string; checkedByUserId: string; note: string | null } | null;
+  /** False for a direct over-the-counter order, where the gate does not apply. */
+  prescriptionRequired: boolean;
   patientContact: { name: string | null; phone: string | null };
+}
+
+/** The answer to a pharmacist recording a check, with the signature verdict beside it. */
+export interface PrescriptionCheckResult {
+  check: { id: string; prescriptionId: string; pharmacyId: string; checkedAt: string; note: string | null };
+  prescriptionId: string;
+  orderId: string;
+  pharmacyId: string;
+  electronicSignatureValid: boolean;
+  signatureReason: SignatureReason;
+  note: string;
 }
 
 export interface AdminAnalytics {
@@ -632,4 +691,117 @@ export interface HealthResponse {
   uptime?: number;
   timestamp?: string;
   [key: string]: unknown;
+}
+
+/* ------------------------------------------------- doctors and e-prescriptions */
+
+export interface DoctorProfile {
+  id: string;
+  userId: string;
+  fullName: string;
+  licenseNumber: string;
+  specialty: string;
+  clinicName: string;
+  clinicAddress: string;
+  latitude: string;
+  longitude: string;
+  phone: string;
+  status: DoctorStatus;
+  approvedAt: string | null;
+  rejectedAt: string | null;
+  rejectionReason: string | null;
+  isSimulated: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DoctorProfileMe extends DoctorProfile {
+  prescriptionsByStatus: { status: PrescriptionStatus; count: number }[];
+  /** False until an administrator approves the profile. */
+  canIssuePrescriptions: boolean;
+}
+
+export interface AdminDoctor extends DoctorProfile {
+  user: { id: string; email: string; phone: string; status: UserStatus };
+  _count: { prescriptions: number };
+}
+
+/** What the doctor endpoint returns after signing: the row, the signature, the codes. */
+export interface IssuedPrescription {
+  prescription: Prescription;
+  signature: { algorithm: string; value: string; payloadHash: string; signedAt: string };
+  verification: { code: string; checkAt: string; note: string };
+  claimCode: { code: string; expiresAt: string; note: string } | null;
+}
+
+export interface ClaimedPrescription {
+  prescription: Prescription;
+  claimedAt: string;
+  verification: { code: string | null; note: string };
+}
+
+/** The anonymous check: no patient, no medicine names, no dosage. */
+export interface PrescriptionVerification {
+  valid: boolean;
+  status: 'VALID' | 'UNKNOWN' | 'INVALID_SIGNATURE';
+  code: string;
+  doctor?: { name: string | null; licenseNumber: string | null; specialty: string | null };
+  issuedAt?: string | null;
+  itemCount?: number;
+  dispensed?: boolean;
+  pharmacistChecked?: boolean;
+  firstCheckedAt?: string | null;
+  algorithm?: string;
+  note: string;
+}
+
+export interface OcrQuality {
+  isDocument: boolean;
+  blurScore: number;
+  contrastScore: number;
+  resolutionPx: { width: number; height: number };
+  isUsable: boolean;
+  problems: string[];
+}
+
+export interface OcrSuggestion {
+  catalogueId: string;
+  medicine: {
+    id: string;
+    brandName: string;
+    genericName: string;
+    strength: string;
+    packSize: string;
+    requiresPrescription: boolean;
+  } | null;
+  text: string;
+  normalized: string;
+  confidence: number;
+  score: number;
+  tokenIndices: number[];
+}
+
+export interface PrescriptionOcrResult {
+  extractionId: string;
+  prescriptionId: string;
+  fileId: string;
+  usable: boolean;
+  quality: OcrQuality;
+  problems: string[];
+  duplicate: {
+    hash: string;
+    seenBefore: boolean;
+    firstSeenAt: string | null;
+    previousExtractionId: string | null;
+    previousPrescriptionId: string | null;
+    note: string;
+  };
+  suggestions: OcrSuggestion[];
+  suggestionCount: number;
+  warnings: string[];
+  manualEntryRecommended: boolean;
+  rawText: string;
+  requiresPharmacistConfirmation: boolean;
+  authenticity: string;
+  next: string;
 }

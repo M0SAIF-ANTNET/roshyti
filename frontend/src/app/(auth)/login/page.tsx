@@ -94,6 +94,12 @@ function LoginForm() {
         </Link>
       </div>
 
+      <p className="text-[12.5px] text-muted-foreground">
+        <Link href="/register/doctor" className="transition-colors hover:text-foreground">
+          {t('doctor.registerLink')}
+        </Link>
+      </p>
+
     </div>
   );
 }

@@ -38,6 +38,19 @@ export const pharmacyRegisterSchema = patientRegisterSchema.extend({
   deliveryRadiusKm: z.number().min(0.5).max(100).optional(),
 });
 
+export const doctorRegisterSchema = patientRegisterSchema.extend({
+  licenseNumber: z.string().trim().min(3, 'required').max(60),
+  specialty: z.string().trim().min(2, 'required').max(120),
+  clinicName: z.string().trim().min(2, 'required').max(160),
+  clinicAddress: z.string().trim().min(5, 'required').max(240),
+  latitude: z.number().min(22).max(32),
+  longitude: z.number().min(24).max(37),
+});
+
+export const claimCodeSchema = z.object({
+  code: z.string().trim().min(8, 'required').max(24),
+});
+
 export const resetRequestSchema = z.object({
   identifier: z.string().trim().min(3, 'required').max(160),
 });
@@ -101,5 +114,7 @@ export const medicineSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 export type PatientRegisterInput = z.infer<typeof patientRegisterSchema>;
 export type PharmacyRegisterInput = z.infer<typeof pharmacyRegisterSchema>;
+export type DoctorRegisterInput = z.infer<typeof doctorRegisterSchema>;
+export type ClaimCodeInput = z.infer<typeof claimCodeSchema>;
 export type AddressFormInput = z.infer<typeof addressSchema>;
 export type MedicineFormInput = z.infer<typeof medicineSchema>;
