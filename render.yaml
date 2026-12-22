@@ -1,0 +1,213 @@
+# روشيتي (Roshyti) - Render Blueprint
+# =============================================================================
+# One "New > Blueprint" in the Render Dashboard creates the whole stack:
+#
+#   roshyti-db       Render Postgres 16  (PostGIS enabled in one SQL step)
+#   roshyti-api      NestJS API          backend/Dockerfile             public web service
+#   roshyti-solver   FastAPI + OR-Tools  optimization-service/Dockerfile public web service
+#   roshyti-web      Next.js frontend    frontend/Dockerfile            public web service
+#
+# Step-by-step walkthrough, the PostGIS step and the failure modes:
+#   docs/deploy-render.md
+#
+# WHO SUPPLIES EACH VARIABLE
+# -----------------------------------------------------------------------------
+# RENDER FILLS THESE AUTOMATICALLY (nothing to type):
+#   DATABASE_URL                 fromDatabase.connectionString - internal URL, same region
+#   JWT_ACCESS_SECRET            generateValue - Render generates a 256-bit base64 secret
+#   JWT_REFRESH_SECRET           generateValue
+#   PRESCRIPTION_SIGNING_SECRET  generateValue
+#   OPTIMIZATION_SERVICE_URL     fromService roshyti-solver -> RENDER_EXTERNAL_URL
+#   CORS_ORIGINS                 fromService roshyti-web    -> RENDER_EXTERNAL_URL
+#   NEXT_PUBLIC_API_URL          fromService roshyti-api    -> RENDER_EXTERNAL_URL
+#   NEXT_PUBLIC_SITE_URL         self-reference             -> RENDER_EXTERNAL_URL
+#   PORT                         Render sets 10000 on a web service; the solver pins 8000
+#
+# YOU SET BY HAND: nothing. Every other value below is a literal in this file.
+# The only manual steps in the whole deployment are the one-time PostGIS SQL
+# (docs/deploy-render.md step 4) and, if the seed hook does not fire, the seed
+# command (step 5).
+#
+# DELIBERATELY NOT SET - present in .env.example but read by nothing:
+#   REDIS_URL                    no Redis client anywhere in backend/src
+#   THROTTLE_TTL_SECONDS/LIMIT   hardcoded in src/app.module.ts (60s / 240)
+#   OPTIMIZATION_PORT            Dockerfile pins uvicorn to 8000
+#   LOG_LEVEL                    uvicorn access logs are on by default
+#
+# FREE PLAN NOTE
+#   All four resources start on the free plan so this costs nothing to try.
+#   Free means: web services sleep after 15 min idle (~1 min cold start), the
+#   database expires 30 days after creation, and NO persistent disk - so
+#   prescription uploads are lost on every deploy. See section 10 of the guide.
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # NestJS API - runs `npx prisma migrate deploy` then `node dist/main.js`
+  # (see backend/Dockerfile CMD), so the schema is applied before it serves.
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: roshyti-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    # Runs once, after the first successful deploy. Seeds the demo dataset.
+    # If it does not fire, run the seed manually - docs/deploy-render.md step 5.
+    initialDeployHook: node dist-seed/prisma/seed.js
+    # Persistent disk for prescription uploads. Free plans cannot attach one, so
+    # this stays commented out. To keep uploads across deploys:
+    #   1. change `plan: free` above to `plan: starter`
+    #   2. uncomment the three lines below
+    #   3. redeploy
+    # Without it, UPLOAD_DIR is ephemeral: files written today 404 after the
+    # next deploy, restart or sleep.
+    # disk:
+    #   name: roshyti-uploads
+    #   mountPath: /app/uploads
+    #   sizeGB: 5
+    envVars:
+      # --- platform ---------------------------------------------------------
+      - key: NODE_ENV
+        value: production
+      - key: API_PREFIX
+        value: api
+      # --- database (Render-generated) --------------------------------------
+      - key: DATABASE_URL
+        fromDatabase:
+          name: roshyti-db
+          property: connectionString
+      # --- secrets (Render-generated) ---------------------------------------
+      # Regenerating these logs everyone out and invalidates signed prescriptions.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: PRESCRIPTION_SIGNING_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TTL
+        value: 15m
+      - key: JWT_REFRESH_TTL_DAYS
+        value: "30"
+      # --- password reset ---------------------------------------------------
+      # true would return the reset OTP in the API response. Never on the internet.
+      - key: DEV_EXPOSE_RESET_OTP
+        value: "false"
+      - key: RESET_OTP_TTL_MINUTES
+        value: "15"
+      # --- optimization service ---------------------------------------------
+      # Public URL, not the private network: a free web service cannot RECEIVE
+      # private traffic, so on the free plan the private host is unreachable.
+      # On a paid plan you can switch to the internal address, e.g.
+      #   value: http://roshyti-solver:10000
+      # after setting PORT=10000 on the solver.
+      - key: OPTIMIZATION_SERVICE_URL
+        fromService:
+          name: roshyti-solver
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      # 90s, not the 15s default: a slept solver takes ~1 min to wake.
+      - key: OPTIMIZATION_SERVICE_TIMEOUT_MS
+        value: "90000"
+      - key: OCR_TIMEOUT_MS
+        value: "90000"
+      # --- prescription uploads ---------------------------------------------
+      # Absolute path inside the image; the Dockerfile creates it for the
+      # `node` user. Must sit under the disk mount path (/app/uploads).
+      - key: UPLOAD_DIR
+        value: /app/uploads/prescriptions
+      - key: MAX_PRESCRIPTION_FILE_MB
+        value: "10"
+      # --- CORS -------------------------------------------------------------
+      # Exactly the frontend origin, no trailing slash, https.
+      - key: CORS_ORIGINS
+        fromService:
+          name: roshyti-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      # --- business rules (also editable at runtime via /api/admin/config) ---
+      - key: RESERVATION_TTL_MINUTES
+        value: "30"
+      - key: CANCELLATION_WINDOW_MINUTES
+        value: "30"
+      - key: DEFAULT_DELIVERY_FEE
+        value: "25"
+      - key: TRANSPORTATION_COST_PER_KM
+        value: "6"
+      - key: PHARMACY_SPLIT_PENALTY
+        value: "20"
+      - key: TIME_PENALTY_PER_MINUTE
+        value: "0.5"
+
+  # ---------------------------------------------------------------------------
+  # Python optimization service (FastAPI + OR-Tools CP-SAT).
+  # The image's CMD hardcodes --port 8000 and ignores $PORT, so PORT is pinned
+  # here and the start command is overridden to match. One worker, not two:
+  # the free plan gives 0.1 CPU / 512 MB.
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: roshyti-solver
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: optimization-service
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    dockerCommand: 'sh -c "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1"'
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: SOLVER_TIME_LIMIT_SECONDS
+        value: "5"
+      # TESSDATA_PREFIX is baked into the image (/app/tessdata); no need to set it.
+
+  # ---------------------------------------------------------------------------
+  # Next.js frontend. NEXT_PUBLIC_API_URL is read by the browser bundle, so it
+  # is also baked at build time - Render passes service env vars to the Docker
+  # build as build args, and frontend/Dockerfile declares ARG NEXT_PUBLIC_API_URL.
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: roshyti-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: frontend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          name: roshyti-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      # Used for canonical URLs, OpenGraph and metadataBase. Self-reference.
+      - key: NEXT_PUBLIC_SITE_URL
+        fromService:
+          name: roshyti-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+databases:
+  # ---------------------------------------------------------------------------
+  # Managed PostgreSQL. The app needs PostGIS, which Render Postgres supports on
+  # PostgreSQL 13 and later - you enable it with CREATE EXTENSION, one time.
+  # docs/deploy-render.md step 4 has the exact SQL.
+  # Every resource above must stay in this same region: DATABASE_URL is the
+  # internal URL, which only resolves inside the region.
+  # ---------------------------------------------------------------------------
+  - name: roshyti-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: roshyti
+    user: roshyti
