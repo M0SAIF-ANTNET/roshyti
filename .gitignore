@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-seed/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+backend/uploads/
+backend/prisma/dev.db
+.pytest_cache/
+__pycache__/
+.venv/
+.next/

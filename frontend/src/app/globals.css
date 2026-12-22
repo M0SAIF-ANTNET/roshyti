@@ -1,0 +1,693 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   Roshyti design tokens
+   ----------------------------------------------------------------------------
+   One palette, three surfaces: ink (dark sections), paper (reading), and mint
+   (positive states). Every component reads these variables, so a dark section
+   only has to declare `.on-dark` and the whole component set follows.
+   ========================================================================= */
+
+@layer base {
+  :root {
+    /* --- palette: raw values, referenced only by the semantic layer below --- */
+    --c-ink-950: #06110d;
+    --c-ink-900: #0a1a16;
+    --c-ink-850: #0c211b;
+    --c-ink-800: #0e2a22;
+    --c-ink-700: #123a30;
+    --c-ink-600: #17493c;
+    --c-ink-500: #1e5c4b;
+
+    --c-paper: #f6f1e6;
+    --c-paper-raised: #fcf9f2;
+    --c-paper-sunk: #ece4d3;
+
+    --c-brand-900: #08312a;
+    --c-brand-800: #0b4a3e;
+    --c-brand-700: #0e5c4c;
+    --c-brand-600: #12735f;
+    --c-brand-500: #17876f;
+
+    --c-mint-500: #2fd6a3;
+    --c-mint-600: #17a99b;
+    --c-mint-700: #0e8a7c;
+    --c-mint-100: #dff4ec;
+
+    --c-amber-500: #e3a03c;
+    --c-amber-600: #c9821f;
+    --c-amber-700: #8a5a12;
+    --c-amber-100: #faedd6;
+
+    --c-sky-500: #8fd3ff;
+    --c-sky-700: #1c6f9e;
+    --c-sky-100: #e3f2fb;
+
+    --c-danger-600: #b3261e;
+    --c-danger-700: #8d1c16;
+    --c-danger-100: #fbe6e4;
+
+    --c-line: #ded5c2;
+    --c-line-strong: #c4b89f;
+
+    /* --- semantic: light (paper) surfaces --- */
+    --background: var(--c-paper);
+    --foreground: var(--c-ink-900);
+
+    --card: var(--c-paper-raised);
+    --card-foreground: var(--c-ink-900);
+
+    --popover: var(--c-paper-raised);
+    --popover-foreground: var(--c-ink-900);
+
+    /* Brand green is the anchor: links, marks, active states. */
+    --primary: var(--c-brand-700);
+    --primary-foreground: #ffffff;
+    --primary-soft: #e2eee8;
+
+    /* The single strong action colour: a deep ink pill, cream type. */
+    --action: var(--c-ink-900);
+    --action-foreground: var(--c-paper);
+    --action-hover: var(--c-ink-700);
+
+    --secondary: var(--c-brand-800);
+    --secondary-foreground: var(--c-paper);
+
+    --muted: var(--c-paper-sunk);
+    --muted-foreground: #4f6159;
+
+    --accent: #e8e0cf;
+    --accent-foreground: var(--c-ink-900);
+
+    --info: var(--c-sky-700);
+    --info-foreground: #ffffff;
+    --info-soft: var(--c-sky-100);
+
+    --success: #0f6b4f;
+    --success-foreground: #ffffff;
+    --success-soft: var(--c-mint-100);
+
+    --warning: var(--c-amber-700);
+    --warning-foreground: #ffffff;
+    --warning-soft: var(--c-amber-100);
+
+    --destructive: var(--c-danger-600);
+    --destructive-foreground: #ffffff;
+    --destructive-soft: var(--c-danger-100);
+
+    --border: var(--c-line);
+    --input: var(--c-line-strong);
+    --ring: var(--c-brand-700);
+
+    /* --- rhythm --- */
+    --r-xs: 2px;
+    --r-sm: 6px;
+    --r-md: 10px;
+    --r-lg: 16px;
+    --r-xl: 24px;
+    --r-pill: 999px;
+
+    --radius: var(--r-md);
+
+    --shadow-sm: 0 1px 1px rgb(6 17 13 / 0.04), 0 2px 6px -4px rgb(6 17 13 / 0.12);
+    --shadow-md: 0 1px 2px rgb(6 17 13 / 0.05), 0 12px 28px -20px rgb(6 17 13 / 0.28);
+    --shadow-lg: 0 24px 60px -36px rgb(6 17 13 / 0.45);
+
+    /* --- motion: slow, physical, never bouncy --- */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.65, 0.05, 0.36, 1);
+    --dur-1: 140ms;
+    --dur-2: 280ms;
+    --dur-3: 560ms;
+
+    --font-sans: var(--font-plex-ar), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Noto Kufi Arabic', Tahoma, sans-serif;
+  }
+
+  /* Dark sections: declare once, every component inside follows. */
+  .on-dark {
+    --background: var(--c-ink-900);
+    --foreground: var(--c-paper);
+
+    --card: var(--c-ink-850);
+    --card-foreground: var(--c-paper);
+
+    --popover: var(--c-ink-850);
+    --popover-foreground: var(--c-paper);
+
+    --primary: var(--c-mint-500);
+    --primary-foreground: var(--c-ink-900);
+    --primary-soft: #12332a;
+
+    --action: var(--c-mint-500);
+    --action-foreground: var(--c-ink-950);
+    --action-hover: #4ae3b6;
+
+    --secondary: var(--c-paper);
+    --secondary-foreground: var(--c-ink-900);
+
+    --muted: #12312a;
+    --muted-foreground: #9fb5ac;
+
+    --accent: #17392f;
+    --accent-foreground: var(--c-paper);
+
+    --info: var(--c-sky-500);
+    --info-foreground: var(--c-ink-950);
+    --info-soft: #0f2f3b;
+
+    --success: var(--c-mint-500);
+    --success-foreground: var(--c-ink-950);
+    --success-soft: #0f3229;
+
+    --warning: var(--c-amber-500);
+    --warning-foreground: var(--c-ink-950);
+    --warning-soft: #35280f;
+
+    --destructive: #ff8f85;
+    --destructive-foreground: var(--c-ink-950);
+    --destructive-soft: #3a1512;
+
+    --border: #23433a;
+    --input: #2d5145;
+    --ring: var(--c-mint-500);
+
+    --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.3);
+    --shadow-md: 0 24px 60px -40px rgb(0 0 0 / 0.8);
+    --shadow-lg: 0 40px 90px -50px rgb(0 0 0 / 0.9);
+
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.7;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'kern' 1;
+  }
+
+  /* Arabic reads better with a taller line box and no synthetic bolding. */
+  html[lang='ar'] body {
+    line-height: 1.85;
+  }
+
+  ::selection {
+    background: var(--c-mint-100);
+    color: var(--c-ink-900);
+  }
+
+  .on-dark ::selection {
+    background: #1d4b3d;
+    color: var(--c-paper);
+  }
+
+  /* Headings carry the scale jump; body stays small and quiet. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-foreground;
+    font-weight: 600;
+    letter-spacing: -0.011em;
+    text-wrap: balance;
+  }
+
+  html[lang='ar'] h1,
+  html[lang='ar'] h2,
+  html[lang='ar'] h3,
+  html[lang='ar'] h4 {
+    letter-spacing: 0;
+    line-height: 1.35;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* One focus ring, everywhere, high contrast on both surfaces. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--r-sm);
+  }
+
+  /* Numbers stay legible inside RTL text. */
+  .numeric {
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: isolate;
+    direction: ltr;
+    display: inline-block;
+  }
+
+  [dir='ltr'] .flip,
+  [dir='rtl'] .flip {
+    transition: transform var(--dur-1) var(--ease-out);
+  }
+  [dir='rtl'] .flip {
+    transform: scaleX(-1);
+  }
+}
+
+@layer components {
+  /* ---- layout rhythm ---------------------------------------------------- */
+  .shell {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .shell {
+      padding-inline: 2rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .shell {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  .band {
+    padding-block: clamp(4rem, 8vw, 8rem);
+  }
+
+  .band-tight {
+    padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  /* ---- type scale ------------------------------------------------------- */
+  .display {
+    font-size: clamp(2.35rem, 5.6vw, 4.6rem);
+    line-height: 1.04;
+    letter-spacing: -0.028em;
+    font-weight: 600;
+  }
+
+  html[lang='ar'] .display {
+    line-height: 1.22;
+    letter-spacing: 0;
+    font-size: clamp(2.1rem, 4.6vw, 3.9rem);
+  }
+
+  .title-1 {
+    font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+  }
+
+  html[lang='ar'] .title-1 {
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+
+  .title-2 {
+    font-size: clamp(1.35rem, 1.8vw, 1.75rem);
+    line-height: 1.25;
+    letter-spacing: -0.012em;
+  }
+
+  html[lang='ar'] .title-2 {
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+
+  .title-3 {
+    font-size: 1.0625rem;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+
+  .lede {
+    font-size: clamp(1rem, 1.15vw, 1.125rem);
+    line-height: 1.65;
+    color: var(--muted-foreground);
+  }
+
+  html[lang='ar'] .lede {
+    line-height: 1.9;
+  }
+
+  /* Small caps label used to open a section: quiet, wide, never loud. */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+
+  .micro-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  html[lang='ar'] .micro-label {
+    letter-spacing: 0.03em;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  html[lang='ar'] .eyebrow {
+    letter-spacing: 0.06em;
+    font-size: 0.75rem;
+  }
+
+  .eyebrow::before {
+    content: '';
+    width: 1.5rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.55;
+  }
+
+  .eyebrow-plain::before {
+    display: none;
+  }
+
+  /* ---- surfaces --------------------------------------------------------- */
+  .surface {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .surface-flat {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+  }
+
+  /* A hairline row: tables and lists that read as one object, not cards. */
+  .row-line {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .row-line:last-child {
+    border-bottom: 0;
+  }
+
+  .hairline {
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ---- interaction ------------------------------------------------------ */
+  .link-quiet {
+    color: var(--foreground);
+    text-decoration: none;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out);
+    padding-bottom: 1px;
+  }
+
+  .link-quiet:hover {
+    background-size: 100% 1px;
+  }
+
+  .link-brand {
+    color: var(--primary);
+    text-underline-offset: 3px;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    transition: text-decoration-color var(--dur-1) var(--ease-out);
+  }
+
+  .link-brand:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Card that lifts a hair on hover, no bounce. */
+  .lift {
+    transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out),
+      border-color var(--dur-2) var(--ease-out);
+  }
+
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--line-strong, var(--border));
+  }
+
+  /* ---- states ----------------------------------------------------------- */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--muted) 70%, transparent);
+    border-radius: var(--r-sm);
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--card) 70%, transparent),
+      transparent
+    );
+    animation: shimmer 1.8s var(--ease-in-out) infinite;
+  }
+
+  [dir='rtl'] .skeleton::after {
+    animation-direction: reverse;
+  }
+
+  /* Grid paper: the landing hero and auth panel share one texture. */
+  .grid-paper {
+    background-image: linear-gradient(to right, color-mix(in srgb, currentColor 6%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, currentColor 6%, transparent) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  /* Optical edge for full-bleed art so text stays legible over it. */
+  /* Hero: keep the type legible over the plate without flattening it. */
+  .scrim-start {
+    background: linear-gradient(
+      to right,
+      rgba(10, 26, 22, 0.94) 0%,
+      rgba(10, 26, 22, 0.82) 30%,
+      rgba(10, 26, 22, 0.34) 44%,
+      rgba(10, 26, 22, 0) 52%
+    );
+  }
+
+  html[dir='rtl'] .scrim-start {
+    background: linear-gradient(
+      to left,
+      rgba(10, 26, 22, 0.94) 0%,
+      rgba(10, 26, 22, 0.82) 30%,
+      rgba(10, 26, 22, 0.34) 44%,
+      rgba(10, 26, 22, 0) 52%
+    );
+  }
+
+  /* Mirror the plate in RTL so the drawing always sits opposite the words. */
+  html[dir='rtl'] .plate-mirror {
+    transform: scaleX(-1);
+  }
+
+  .scrim-b {
+    background: linear-gradient(to top, var(--c-ink-950) 4%, color-mix(in srgb, var(--c-ink-950) 72%, transparent) 42%, transparent 78%);
+  }
+
+  .scrim-t {
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--c-ink-950) 88%, transparent) 0%, transparent 62%);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+/* ============================================================================
+   Hero illustration motion
+   Slow, physical: breathing paper, drifting motes, network lines that draw once.
+   Everything is decorative and stops under prefers-reduced-motion.
+   ========================================================================= */
+
+@keyframes rx-breathe {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.4deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(0.5deg);
+  }
+}
+
+@keyframes rx-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(0, -46px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes rx-draw {
+  from {
+    stroke-dashoffset: var(--dash, 600);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rx-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes rx-glow {
+  0%,
+  100% {
+    opacity: 0.34;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.rx-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rx-breathe 16s var(--ease-in-out) infinite;
+}
+
+.rx-glow {
+  animation: rx-glow 12s var(--ease-in-out) infinite;
+}
+
+.rx-draw {
+  stroke-dasharray: var(--dash, 600);
+  animation: rx-draw 3.2s var(--ease-out) forwards;
+}
+
+.rx-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rx-pulse 7s var(--ease-in-out) infinite;
+}
+
+.rx-drift {
+  animation: rx-drift 22s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-breathe,
+  .rx-glow,
+  .rx-draw,
+  .rx-pulse,
+  .rx-drift,
+  .skeleton::after {
+    animation: none !important;
+  }
+
+  .rx-draw {
+    stroke-dashoffset: 0 !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Leaflet: keep the map LTR inside an RTL document, and match the palette. */
+.leaflet-container {
+  direction: ltr;
+  font-family: var(--font-sans);
+  background: var(--c-paper-sunk);
+  z-index: 0;
+}
+
+.leaflet-container a {
+  color: var(--c-brand-700);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  background: var(--c-paper-raised);
+}
+
+.leaflet-popup-content {
+  margin: 0.7rem 0.9rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--c-ink-900);
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  color: var(--c-ink-900);
+}

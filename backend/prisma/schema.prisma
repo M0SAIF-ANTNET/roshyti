@@ -1,0 +1,977 @@
+// روشيتي (Roshyti) - Prescription Fulfillment Optimization Platform
+// Prisma schema for PostgreSQL 16 + PostGIS.
+//
+// Conventions:
+//  * ids are UUID v4 (uuid() default, applied by the database).
+//  * money is Decimal(10,2) or Decimal(12,2) in EGP - never Float.
+//  * coordinates are Decimal(9,6) so a PostGIS geography column can be derived
+//    from them (see infrastructure/db/init/02-postgis.sql).
+//  * every business table carries createdAt/updatedAt unless it is an
+//    append-only log.
+//  * seeded demo rows are flagged with isSimulated = true.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum RoleName {
+  PATIENT
+  PHARMACY
+  DOCTOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum PharmacyStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+  REJECTED
+}
+
+// A doctor account is verified by an administrator before it can sign anything.
+enum DoctorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum DosageForm {
+  TABLET
+  CAPSULE
+  SYRUP
+  SUSPENSION
+  INJECTION
+  CREAM
+  OINTMENT
+  DROPS
+  SUPPOSITORY
+  INHALER
+  SPRAY
+  PATCH
+  POWDER
+  SACHET
+  OTHER
+}
+
+enum IdentifierType {
+  NATIONAL_CODE
+  BARCODE
+  MANUFACTURER_CODE
+}
+
+enum PrescriptionStatus {
+  DRAFT
+  CONFIRMED
+  OPTIMIZING
+  OPTIMIZED
+  ORDERED
+  FULFILLED
+  CANCELLED
+}
+
+enum PrescriptionFileKind {
+  IMAGE
+  PDF
+}
+
+// Where a prescription came from. Only ELECTRONIC is issued and signed by a
+// verified doctor; MANUAL and SCANNED are patient-entered and never carry a
+// signature, so they are never treated as authentic by themselves.
+enum PrescriptionOrigin {
+  MANUAL
+  SCANNED
+  ELECTRONIC
+}
+
+enum FulfillmentMethod {
+  PICKUP
+  DELIVERY
+}
+
+enum OptimizationPriority {
+  LOWEST_COST
+  FASTEST
+  MINIMUM_PHARMACIES
+  BALANCED
+}
+
+enum OptimizationStatus {
+  PENDING
+  SUCCEEDED
+  INFEASIBLE
+  FAILED
+}
+
+// A plan request is either for a prescription or for a direct over-the-counter
+// basket. Both use the same solver and the same stored money.
+enum OptimizationKind {
+  PRESCRIPTION
+  DIRECT
+}
+
+enum PlanKind {
+  LOWEST_COST
+  FASTEST
+  MINIMUM_PHARMACIES
+  BALANCED
+}
+
+enum InventoryChangeReason {
+  MANUAL_ADJUSTMENT
+  RESTOCK
+  SALE
+  RESERVATION
+  RELEASE
+  EXPIRY
+  IMPORT
+  CORRECTION
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CONSUMED
+  RELEASED
+  EXPIRED
+}
+
+enum OrderStatus {
+  PENDING_CONFIRMATION
+  PHARMACY_CONFIRMATION
+  RESERVED
+  PAYMENT_PENDING
+  PROCESSING
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  COMPLETED
+  CANCELLED
+  PARTIALLY_FULFILLED
+}
+
+enum AllocationStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  REJECTED
+  READY
+  FULFILLED
+  CANCELLED
+}
+
+enum OrderOrigin {
+  PRESCRIPTION_PLAN
+  DIRECT_PURCHASE
+}
+
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+  MOCK_CARD
+  MOCK_WALLET
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum DeliveryStatus {
+  PENDING
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+}
+
+enum NotificationType {
+  ORDER_UPDATE
+  PRESCRIPTION_UPDATE
+  INVENTORY_ALERT
+  ACCOUNT
+  SYSTEM
+}
+
+// ---------------------------------------------------------------------------
+// Identity and access
+// ---------------------------------------------------------------------------
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        RoleName @unique
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+
+  @@map("roles")
+}
+
+model User {
+  id                  String     @id @default(uuid()) @db.Uuid
+  email               String     @unique
+  phone               String     @unique
+  passwordHash        String
+  fullName            String
+  status              UserStatus @default(ACTIVE)
+  roleId              String     @db.Uuid
+  role                Role       @relation(fields: [roleId], references: [id])
+  emailVerifiedAt     DateTime?
+  lastLoginAt         DateTime?
+  failedLoginAttempts Int        @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  customerProfile            CustomerProfile?
+  doctorProfile              DoctorProfile?
+  pharmacyStaff              PharmacyStaff[]
+  ownedPharmacies            Pharmacy[]                    @relation("PharmacyOwner")
+  prescriptions              Prescription[]
+  orders                     Order[]
+  notifications              Notification[]
+  refreshTokens              RefreshToken[]
+  passwordResets             PasswordResetToken[]
+  auditLogs                  AuditLog[]
+  inventoryHistory           InventoryHistory[]
+  orderStatusEvents          OrderStatusEvent[]
+  uploadedFiles              PrescriptionFile[]
+  optimizationRequests       OptimizationRequest[]
+  dispensingChecks           PrescriptionDispensingCheck[]
+  ocrExtractions             PrescriptionOcrExtraction[]   @relation("OcrUploader")
+  prescriptionOcrExtractions PrescriptionOcrExtraction[]
+
+  @@index([roleId])
+  @@index([status])
+  @@map("users")
+}
+
+model CustomerProfile {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @unique @db.Uuid
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateOfBirth     DateTime? @db.Date
+  gender          String?
+  nationalIdLast4 String?
+  notes           String?
+  addresses       Address[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("customer_profiles")
+}
+
+// ---------------------------------------------------------------------------
+// Doctors
+// ---------------------------------------------------------------------------
+
+model DoctorProfile {
+  id              String       @id @default(uuid()) @db.Uuid
+  userId          String       @unique @db.Uuid
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName        String
+  licenseNumber   String       @unique
+  specialty       String
+  clinicName      String
+  clinicAddress   String
+  latitude        Decimal      @db.Decimal(9, 6)
+  longitude       Decimal      @db.Decimal(9, 6)
+  phone           String
+  status          DoctorStatus @default(PENDING)
+  approvedAt      DateTime?
+  rejectedAt      DateTime?
+  rejectionReason String?
+  isSimulated     Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  prescriptions Prescription[]
+
+  @@index([status])
+  @@map("doctor_profiles")
+}
+
+model Address {
+  id                String          @id @default(uuid()) @db.Uuid
+  customerProfileId String          @db.Uuid
+  customerProfile   CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+  label             String
+  recipientName     String
+  phone             String
+  line1             String
+  line2             String?
+  district          String?
+  city              String
+  governorate       String
+  postalCode        String?
+  latitude          Decimal         @db.Decimal(9, 6)
+  longitude         Decimal         @db.Decimal(9, 6)
+  isDefault         Boolean         @default(false)
+  isSimulated       Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  orders               Order[]
+  optimizationRequests OptimizationRequest[]
+
+  @@index([customerProfileId])
+  @@map("addresses")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @db.Uuid
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash         String    @unique
+  familyId          String
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  replacedByTokenId String?
+  ipAddress         String?
+  userAgent         String?
+  createdAt         DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Pharmacies
+// ---------------------------------------------------------------------------
+
+model Pharmacy {
+  id                    String         @id @default(uuid()) @db.Uuid
+  name                  String
+  licenseNumber         String         @unique
+  ownerUserId           String         @db.Uuid
+  owner                 User           @relation("PharmacyOwner", fields: [ownerUserId], references: [id])
+  status                PharmacyStatus @default(PENDING)
+  phone                 String
+  email                 String?
+  addressLine           String
+  district              String?
+  city                  String
+  governorate           String
+  latitude              Decimal        @db.Decimal(9, 6)
+  longitude             Decimal        @db.Decimal(9, 6)
+  deliveryFee           Decimal        @default(25) @db.Decimal(10, 2)
+  deliveryRadiusKm      Decimal        @default(10) @db.Decimal(6, 2)
+  supportsDelivery      Boolean        @default(true)
+  supportsPickup        Boolean        @default(true)
+  avgPreparationMinutes Int            @default(20)
+  rating                Decimal?       @db.Decimal(3, 2)
+  isSimulated           Boolean        @default(true)
+  approvedAt            DateTime?
+  suspendedAt           DateTime?
+  suspensionReason      String?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  staff            PharmacyStaff[]
+  operatingHours   PharmacyOperatingHours[]
+  inventory        Inventory[]
+  planItems        FulfillmentPlanItem[]
+  allocations      PharmacyOrderAllocation[]
+  dispensingChecks PrescriptionDispensingCheck[]
+
+  @@index([status, city])
+  @@index([city, district])
+  @@map("pharmacies")
+}
+
+model PharmacyStaff {
+  id         String   @id @default(uuid()) @db.Uuid
+  pharmacyId String   @db.Uuid
+  pharmacy   Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position   String?
+  isManager  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@unique([pharmacyId, userId])
+  @@index([userId])
+  @@map("pharmacy_staff")
+}
+
+model PharmacyOperatingHours {
+  id          String   @id @default(uuid()) @db.Uuid
+  pharmacyId  String   @db.Uuid
+  pharmacy    Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  dayOfWeek   Int
+  openMinute  Int
+  closeMinute Int
+  isClosed    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@unique([pharmacyId, dayOfWeek, openMinute])
+  @@index([pharmacyId])
+  @@map("pharmacy_operating_hours")
+}
+
+// ---------------------------------------------------------------------------
+// Catalog
+// ---------------------------------------------------------------------------
+
+model Medicine {
+  id                   String     @id @default(uuid()) @db.Uuid
+  genericName          String
+  brandName            String
+  activeIngredient     String
+  strength             String
+  dosageForm           DosageForm
+  packSize             String
+  manufacturer         String
+  requiresPrescription Boolean    @default(true)
+  isControlled         Boolean    @default(false)
+  description          String?
+  isSimulated          Boolean    @default(true)
+  isActive             Boolean    @default(true)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  identifiers       MedicineIdentifier[]
+  inventory         Inventory[]
+  prescriptionItems PrescriptionItem[]
+  planItems         FulfillmentPlanItem[]
+  orderItems        OrderItem[]
+
+  @@index([genericName])
+  @@index([brandName])
+  @@index([activeIngredient])
+  @@index([isActive])
+  @@map("medicines")
+}
+
+model MedicineIdentifier {
+  id         String         @id @default(uuid()) @db.Uuid
+  medicineId String         @db.Uuid
+  medicine   Medicine       @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  type       IdentifierType
+  value      String
+  createdAt  DateTime       @default(now())
+
+  @@unique([type, value])
+  @@index([medicineId])
+  @@map("medicine_identifiers")
+}
+
+// ---------------------------------------------------------------------------
+// Prescriptions
+// ---------------------------------------------------------------------------
+
+model Prescription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  // Null until a patient claims a prescription that was issued against a claim
+  // code instead of a phone number or email.
+  patientId            String?            @db.Uuid
+  patient              User?              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  status               PrescriptionStatus @default(DRAFT)
+  origin               PrescriptionOrigin @default(MANUAL)
+  doctorName           String?
+  // Only set for ELECTRONIC prescriptions, and only by an approved doctor.
+  doctorId             String?            @db.Uuid
+  doctor               DoctorProfile?     @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  issuedAt             DateTime?          @db.Date
+  notes                String?
+  signature            String?
+  signaturePayloadHash String?
+  signedAt             DateTime?
+  // Short human-readable code a pharmacy can type in; unique per prescription.
+  verificationCode     String?            @unique
+  // Short code a patient redeems to attach an e-prescription to their account.
+  claimCode            String?            @unique
+  claimCodeExpiresAt   DateTime?
+  claimedAt            DateTime?
+  confirmedAt          DateTime?
+  cancelledAt          DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  items                PrescriptionItem[]
+  files                PrescriptionFile[]
+  optimizationRequests OptimizationRequest[]
+  orders               Order[]
+  dispensingChecks     PrescriptionDispensingCheck[]
+  ocrExtractions       PrescriptionOcrExtraction[]
+
+  @@index([patientId, status])
+  @@index([doctorId])
+  @@map("prescriptions")
+}
+
+model PrescriptionFile {
+  id             String               @id @default(uuid()) @db.Uuid
+  prescriptionId String               @db.Uuid
+  prescription   Prescription         @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  uploadedById   String               @db.Uuid
+  uploadedBy     User                 @relation(fields: [uploadedById], references: [id])
+  originalName   String
+  storedName     String               @unique
+  mimeType       String
+  sizeBytes      Int
+  kind           PrescriptionFileKind
+  checksum       String
+  createdAt      DateTime             @default(now())
+
+  ocrExtractions PrescriptionOcrExtraction[]
+
+  @@index([prescriptionId])
+  @@map("prescription_files")
+}
+
+model PrescriptionItem {
+  id             String       @id @default(uuid()) @db.Uuid
+  prescriptionId String       @db.Uuid
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  medicineId     String?      @db.Uuid
+  medicine       Medicine?    @relation(fields: [medicineId], references: [id])
+  position       Int          @default(0)
+  rawName        String
+  strength       String?
+  dosageForm     DosageForm?
+  quantity       Int          @default(1)
+  dosage         String?
+  instructions   String?
+  notes          String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  planItems  FulfillmentPlanItem[]
+  orderItems OrderItem[]
+
+  @@index([prescriptionId])
+  @@index([medicineId])
+  @@map("prescription_items")
+}
+
+// A pharmacist at one pharmacy states that they looked at the original
+// document for this prescription. One row per pharmacy per prescription; a
+// pharmacy allocation cannot reach READY or FULFILLED without it.
+model PrescriptionDispensingCheck {
+  id              String       @id @default(uuid()) @db.Uuid
+  prescriptionId  String       @db.Uuid
+  prescription    Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  pharmacyId      String       @db.Uuid
+  pharmacy        Pharmacy     @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  orderId         String?      @db.Uuid
+  order           Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  checkedByUserId String       @db.Uuid
+  checkedBy       User         @relation(fields: [checkedByUserId], references: [id])
+  note            String?
+  checkedAt       DateTime     @default(now())
+
+  @@unique([prescriptionId, pharmacyId])
+  @@index([orderId])
+  @@map("prescription_dispensing_checks")
+}
+
+// One OCR attempt against one uploaded page. Stored so the same photo uploaded
+// twice by the same patient is detectable, and so the raw text and quality
+// report survive. Suggestions are never applied to the prescription here.
+model PrescriptionOcrExtraction {
+  id             String            @id @default(uuid()) @db.Uuid
+  prescriptionId String            @db.Uuid
+  prescription   Prescription      @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  patientId      String?           @db.Uuid
+  patient        User?             @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  uploadedById   String            @db.Uuid
+  uploadedBy     User              @relation("OcrUploader", fields: [uploadedById], references: [id])
+  fileId         String?           @db.Uuid
+  file           PrescriptionFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  duplicateHash  String
+  rawText        String            @default("")
+  quality        Json
+  tokens         Json?
+  candidates     Json?
+  warnings       String[]          @default([])
+  usable         Boolean           @default(true)
+  duplicateOfId  String?           @db.Uuid
+  createdAt      DateTime          @default(now())
+
+  @@index([patientId, duplicateHash])
+  @@index([prescriptionId, createdAt])
+  @@map("prescription_ocr_extractions")
+}
+
+// ---------------------------------------------------------------------------
+// Inventory
+// ---------------------------------------------------------------------------
+
+model Inventory {
+  id               String    @id @default(uuid()) @db.Uuid
+  pharmacyId       String    @db.Uuid
+  pharmacy         Pharmacy  @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  medicineId       String    @db.Uuid
+  medicine         Medicine  @relation(fields: [medicineId], references: [id])
+  quantity         Int       @default(0)
+  reservedQuantity Int       @default(0)
+  price            Decimal   @db.Decimal(10, 2)
+  currency         String    @default("EGP")
+  batchNumber      String?
+  expiresAt        DateTime?
+  lastCountedAt    DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  history      InventoryHistory[]
+  reservations InventoryReservation[]
+  planItems    FulfillmentPlanItem[]
+
+  @@unique([pharmacyId, medicineId])
+  @@index([medicineId])
+  @@map("inventory")
+}
+
+model InventoryHistory {
+  id             String                @id @default(uuid()) @db.Uuid
+  inventoryId    String                @db.Uuid
+  inventory      Inventory             @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  change         Int
+  quantityBefore Int
+  quantityAfter  Int
+  reservedBefore Int
+  reservedAfter  Int
+  reason         InventoryChangeReason
+  referenceType  String?
+  referenceId    String?
+  note           String?
+  actorUserId    String?               @db.Uuid
+  actor          User?                 @relation(fields: [actorUserId], references: [id])
+  createdAt      DateTime              @default(now())
+
+  @@index([inventoryId, createdAt])
+  @@index([createdAt])
+  @@map("inventory_history")
+}
+
+model InventoryReservation {
+  id                        String                   @id @default(uuid()) @db.Uuid
+  inventoryId               String                   @db.Uuid
+  inventory                 Inventory                @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  quantity                  Int
+  status                    ReservationStatus        @default(ACTIVE)
+  orderId                   String?                  @db.Uuid
+  order                     Order?                   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  pharmacyOrderAllocationId String?                  @db.Uuid
+  allocation                PharmacyOrderAllocation? @relation(fields: [pharmacyOrderAllocationId], references: [id], onDelete: SetNull)
+  expiresAt                 DateTime
+  consumedAt                DateTime?
+  releasedAt                DateTime?
+  createdAt                 DateTime                 @default(now())
+
+  @@index([inventoryId, status])
+  @@index([expiresAt, status])
+  @@index([orderId])
+  @@map("inventory_reservations")
+}
+
+// ---------------------------------------------------------------------------
+// Optimization
+// ---------------------------------------------------------------------------
+
+model OptimizationRequest {
+  id                 String               @id @default(uuid()) @db.Uuid
+  patientId          String               @db.Uuid
+  patient            User                 @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  kind               OptimizationKind     @default(PRESCRIPTION)
+  // Null for a direct over-the-counter basket.
+  prescriptionId     String?              @db.Uuid
+  prescription       Prescription?        @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  directItems        Json?
+  addressId          String?              @db.Uuid
+  address            Address?             @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  fulfillmentMethod  FulfillmentMethod
+  maxDeliveryMinutes Int?
+  priority           OptimizationPriority @default(LOWEST_COST)
+  status             OptimizationStatus   @default(PENDING)
+  requestPayload     Json
+  responsePayload    Json?
+  solverMeta         Json?
+  errorMessage       String?
+  durationMs         Int?
+  createdAt          DateTime             @default(now())
+  completedAt        DateTime?
+
+  plans FulfillmentPlan[]
+
+  @@index([patientId, createdAt])
+  @@index([prescriptionId])
+  @@map("optimization_requests")
+}
+
+model FulfillmentPlan {
+  id                       String              @id @default(uuid()) @db.Uuid
+  optimizationRequestId    String              @db.Uuid
+  optimizationRequest      OptimizationRequest @relation(fields: [optimizationRequestId], references: [id], onDelete: Cascade)
+  kind                     PlanKind
+  totalMedicineCost        Decimal             @db.Decimal(12, 2)
+  totalDeliveryCost        Decimal             @db.Decimal(12, 2)
+  totalTransportationCost  Decimal             @db.Decimal(12, 2)
+  splitPenalty             Decimal             @db.Decimal(12, 2)
+  timePenalty              Decimal             @db.Decimal(12, 2)
+  uncertaintyPenalty       Decimal             @default(0) @db.Decimal(12, 2)
+  uncertainUnits           Int                 @default(0)
+  totalCost                Decimal             @db.Decimal(12, 2)
+  pharmacyCount            Int
+  estimatedDeliveryMinutes Int
+  isFeasible               Boolean             @default(true)
+  unfulfilledItems         Json?
+  explanation              String?
+  rank                     Int                 @default(0)
+  createdAt                DateTime            @default(now())
+
+  items FulfillmentPlanItem[]
+  order Order?
+
+  @@index([optimizationRequestId])
+  @@map("fulfillment_plans")
+}
+
+model FulfillmentPlanItem {
+  id                 String            @id @default(uuid()) @db.Uuid
+  planId             String            @db.Uuid
+  plan               FulfillmentPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  pharmacyId         String            @db.Uuid
+  pharmacy           Pharmacy          @relation(fields: [pharmacyId], references: [id])
+  medicineId         String            @db.Uuid
+  medicine           Medicine          @relation(fields: [medicineId], references: [id])
+  prescriptionItemId String?           @db.Uuid
+  prescriptionItem   PrescriptionItem? @relation(fields: [prescriptionItemId], references: [id], onDelete: SetNull)
+  inventoryId        String?           @db.Uuid
+  inventory          Inventory?        @relation(fields: [inventoryId], references: [id], onDelete: SetNull)
+  quantity           Int
+  unitPrice          Decimal           @db.Decimal(10, 2)
+  lineTotal          Decimal           @db.Decimal(12, 2)
+  createdAt          DateTime          @default(now())
+
+  @@index([planId])
+  @@index([pharmacyId])
+  @@map("fulfillment_plan_items")
+}
+
+// ---------------------------------------------------------------------------
+// Orders
+// ---------------------------------------------------------------------------
+
+model Order {
+  id                       String            @id @default(uuid()) @db.Uuid
+  orderNumber              String            @unique
+  patientId                String            @db.Uuid
+  patient                  User              @relation(fields: [patientId], references: [id])
+  origin                   OrderOrigin       @default(PRESCRIPTION_PLAN)
+  // Null for a direct over-the-counter purchase.
+  prescriptionId           String?           @db.Uuid
+  prescription             Prescription?     @relation(fields: [prescriptionId], references: [id])
+  planId                   String?           @unique @db.Uuid
+  plan                     FulfillmentPlan?  @relation(fields: [planId], references: [id], onDelete: SetNull)
+  status                   OrderStatus       @default(PENDING_CONFIRMATION)
+  fulfillmentMethod        FulfillmentMethod
+  paymentMethod            PaymentMethod
+  addressId                String?           @db.Uuid
+  address                  Address?          @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  subtotal                 Decimal           @db.Decimal(12, 2)
+  deliveryFees             Decimal           @default(0) @db.Decimal(12, 2)
+  transportationCost       Decimal           @default(0) @db.Decimal(12, 2)
+  penalties                Decimal           @default(0) @db.Decimal(12, 2)
+  totalAmount              Decimal           @db.Decimal(12, 2)
+  currency                 String            @default("EGP")
+  estimatedDeliveryMinutes Int?
+  notes                    String?
+  cancellationReason       String?
+  placedAt                 DateTime          @default(now())
+  confirmedAt              DateTime?
+  completedAt              DateTime?
+  cancelledAt              DateTime?
+  updatedAt                DateTime          @updatedAt
+
+  items            OrderItem[]
+  allocations      PharmacyOrderAllocation[]
+  payments         Payment[]
+  deliveryTasks    DeliveryTask[]
+  statusEvents     OrderStatusEvent[]
+  reservations     InventoryReservation[]
+  dispensingChecks PrescriptionDispensingCheck[]
+
+  @@index([patientId, status])
+  @@index([status, placedAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                 String            @id @default(uuid()) @db.Uuid
+  orderId            String            @db.Uuid
+  order              Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  medicineId         String            @db.Uuid
+  medicine           Medicine          @relation(fields: [medicineId], references: [id])
+  prescriptionItemId String?           @db.Uuid
+  prescriptionItem   PrescriptionItem? @relation(fields: [prescriptionItemId], references: [id], onDelete: SetNull)
+  nameSnapshot       String
+  quantity           Int
+  unitPrice          Decimal           @db.Decimal(10, 2)
+  lineTotal          Decimal           @db.Decimal(12, 2)
+  createdAt          DateTime          @default(now())
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model PharmacyOrderAllocation {
+  id                    String           @id @default(uuid()) @db.Uuid
+  orderId               String           @db.Uuid
+  order                 Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  pharmacyId            String           @db.Uuid
+  pharmacy              Pharmacy         @relation(fields: [pharmacyId], references: [id])
+  status                AllocationStatus @default(PENDING_CONFIRMATION)
+  subtotal              Decimal          @db.Decimal(12, 2)
+  deliveryFee           Decimal          @default(0) @db.Decimal(12, 2)
+  estimatedReadyMinutes Int?
+  confirmedAt           DateTime?
+  rejectedAt            DateTime?
+  rejectionReason       String?
+  readyAt               DateTime?
+  completedAt           DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  reservations  InventoryReservation[]
+  deliveryTasks DeliveryTask[]
+
+  @@unique([orderId, pharmacyId])
+  @@index([pharmacyId, status])
+  @@map("pharmacy_order_allocations")
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  orderId           String        @db.Uuid
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method            PaymentMethod
+  status            PaymentStatus @default(PENDING)
+  amount            Decimal       @db.Decimal(12, 2)
+  currency          String        @default("EGP")
+  provider          String        @default("mock")
+  providerReference String?
+  paidAt            DateTime?
+  failureReason     String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model DeliveryTask {
+  id               String                   @id @default(uuid()) @db.Uuid
+  orderId          String                   @db.Uuid
+  order            Order                    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  allocationId     String?                  @db.Uuid
+  allocation       PharmacyOrderAllocation? @relation(fields: [allocationId], references: [id], onDelete: SetNull)
+  status           DeliveryStatus           @default(PENDING)
+  courierName      String?
+  courierPhone     String?
+  estimatedMinutes Int?
+  pickedUpAt       DateTime?
+  deliveredAt      DateTime?
+  notes            String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  @@index([orderId])
+  @@map("delivery_tasks")
+}
+
+model OrderStatusEvent {
+  id          String       @id @default(uuid()) @db.Uuid
+  orderId     String       @db.Uuid
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  actorUserId String?      @db.Uuid
+  actor       User?        @relation(fields: [actorUserId], references: [id])
+  actorRole   RoleName?
+  note        String?
+  createdAt   DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+  @@map("order_status_events")
+}
+
+// ---------------------------------------------------------------------------
+// Platform
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id          String    @id @default(uuid()) @db.Uuid
+  actorUserId String?   @db.Uuid
+  actor       User?     @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorRole   RoleName?
+  action      String
+  entityType  String
+  entityId    String?
+  ipAddress   String?
+  userAgent   String?
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([actorUserId])
+  @@map("audit_logs")
+}
+
+model PlatformConfig {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  value       Json
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("platform_config")
+}

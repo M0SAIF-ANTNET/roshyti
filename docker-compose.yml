@@ -1,0 +1,114 @@
+# روشيتي (Roshyti) - local stack.
+#   1. cp .env.example .env
+#   2. docker compose up -d --build
+#   3. docker compose run --rm backend node dist-seed/prisma/seed.js
+#   4. API http://localhost:4000/api , Swagger http://localhost:4000/api/docs
+name: roshyti
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: roshyti-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-roshyti}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-roshyti_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-roshyti}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-roshyti} -d ${POSTGRES_DB:-roshyti}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: roshyti-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: roshyti-backend
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      API_PREFIX: api
+      DATABASE_URL: ${DATABASE_URL:-postgresql://roshyti:roshyti_dev_password@postgres:5432/roshyti?schema=public}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-only-change-me-access}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-only-change-me-refresh}
+      JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS:-30}
+      DEV_EXPOSE_RESET_OTP: ${DEV_EXPOSE_RESET_OTP:-true}
+      OPTIMIZATION_SERVICE_URL: ${OPTIMIZATION_SERVICE_URL:-http://optimization-service:8000}
+      OPTIMIZATION_SERVICE_TIMEOUT_MS: ${OPTIMIZATION_SERVICE_TIMEOUT_MS:-15000}
+      UPLOAD_DIR: /app/uploads/prescriptions
+      MAX_PRESCRIPTION_FILE_MB: ${MAX_PRESCRIPTION_FILE_MB:-10}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      RESERVATION_TTL_MINUTES: ${RESERVATION_TTL_MINUTES:-30}
+      CANCELLATION_WINDOW_MINUTES: ${CANCELLATION_WINDOW_MINUTES:-30}
+      PHARMACY_SPLIT_PENALTY: ${PHARMACY_SPLIT_PENALTY:-20}
+      TIME_PENALTY_PER_MINUTE: ${TIME_PENALTY_PER_MINUTE:-0.5}
+      TRANSPORTATION_COST_PER_KM: ${TRANSPORTATION_COST_PER_KM:-6}
+    ports:
+      - "4000:4000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  optimization-service:
+    build: ./optimization-service
+    container_name: roshyti-optimization
+    environment:
+      SOLVER_TIME_LIMIT_SECONDS: "5"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: roshyti-frontend
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:

@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-seed
+coverage
+test
+*.spec.ts
+.env
+.env.*
+uploads
+npm-debug.log

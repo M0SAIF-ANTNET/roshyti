@@ -1,0 +1,10 @@
+# Runtime dependencies of the روشيتي (Roshyti) optimization service.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+ortools==9.10.4067
+python-multipart==0.0.32
+Pillow==12.3.0
+numpy==2.2.6
+pypdfium2==5.15.2
+rapidfuzz==3.14.5
