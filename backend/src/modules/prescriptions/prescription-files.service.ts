@@ -1,7 +1,14 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PrescriptionFileKind } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, promises as fs } from 'node:fs';
+import { constants as fsConstants, createReadStream, promises as fs } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { appConfig } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -20,13 +27,36 @@ const EXTENSIONS: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': 
  * that checks ownership. The stored name never derives from user input.
  */
 @Injectable()
-export class PrescriptionFilesService {
+export class PrescriptionFilesService implements OnModuleInit {
   private readonly logger = new Logger(PrescriptionFilesService.name);
 
   constructor(private readonly prisma: PrismaService) {}
 
   get rootDir(): string {
     return resolve(appConfig.uploadDir);
+  }
+
+  /**
+   * Report a storage directory the process cannot write to at boot, instead of
+   * letting the first upload fail with a bare 500. On a host with a read-only
+   * root filesystem (a Vercel container) UPLOAD_DIR must point into the writable
+   * temp space, e.g. /tmp/roshyti/uploads.
+   */
+  onModuleInit(): void {
+    void this.ensureRoot().catch((error: unknown) => {
+      this.logger.error(
+        `Prescription upload directory ${this.rootDir} is not writable: ` +
+          `${error instanceof Error ? error.message : String(error)}. Uploads will fail until UPLOAD_DIR points at a writable path.`,
+      );
+    });
+  }
+
+  /** Create the upload root if needed and prove it accepts writes. */
+  private async ensureRoot(): Promise<string> {
+    const dir = this.rootDir;
+    await fs.mkdir(dir, { recursive: true });
+    await fs.access(dir, fsConstants.W_OK);
+    return dir;
   }
 
   validateUpload(file: { mimetype: string; size: number; originalname: string }): PrescriptionFileKind {
@@ -66,12 +96,20 @@ export class PrescriptionFilesService {
   ): Promise<unknown> {
     const kind = this.validateUpload(file);
     try {
+      const rootDir = await this.ensureRoot().catch((error: unknown) => {
+        this.logger.error(
+          `Cannot write prescription files to ${this.rootDir}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        throw new ServiceUnavailableException(
+          'Prescription storage is not writable on this server. Nothing was saved; the file was discarded rather than recorded as uploaded.',
+        );
+      });
       await this.assertRealType(file.path, file.mimetype);
 
       const bytes = await fs.readFile(file.path);
       const checksum = createHash('sha256').update(bytes).digest('hex');
       const storedName = `${randomUUID()}${EXTENSIONS[file.mimetype] ?? ''}`;
-      const targetDir = join(this.rootDir, prescriptionId);
+      const targetDir = join(rootDir, prescriptionId);
       await fs.mkdir(targetDir, { recursive: true });
       const targetPath = join(targetDir, storedName);
       try {
@@ -110,7 +148,11 @@ export class PrescriptionFilesService {
       await fs.access(absolute);
     } catch {
       this.logger.error(`Stored prescription file is missing on disk: ${record.storedName}`);
-      throw new NotFoundException('File is no longer available');
+      // Honest about why: a host without persistent storage keeps uploads only
+      // for the life of the instance that received them.
+      throw new NotFoundException(
+        'This file is no longer available on this server. Uploads are kept on local disk, so they do not survive a restart or a new deployment; ask the patient to upload the file again.',
+      );
     }
     return { record, stream: createReadStream(absolute) };
   }
