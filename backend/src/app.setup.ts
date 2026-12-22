@@ -10,6 +10,15 @@ import { appConfig, isProduction } from './config/env';
  */
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(appConfig.apiPrefix);
+
+  // Behind a hosting proxy (Vercel, Render, any load balancer) every request
+  // arrives from the proxy's address unless one hop is trusted. Without this the
+  // rate limiter keys every visitor to the same bucket, so one busy client
+  // throttles everybody.
+  const adapter = app.getHttpAdapter();
+  if (adapter.getType() === 'express') {
+    adapter.getInstance().set('trust proxy', 1);
+  }
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
