@@ -61,6 +61,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (cancelled || !session) return;
         const me = await authApi.me();
         if (cancelled) return;
+        // The stored session may have been replaced while this ran: signing in or
+        // registering swaps it in place, and writing this account back afterwards
+        // would put the previous user's role back on the new session.
+        const live = getSession();
+        if (!live || live.accessToken !== session.accessToken) return;
         setUserState({ ...me });
         updateUser({ id: me.id, email: me.email, phone: me.phone, fullName: me.fullName, role: me.role, status: me.status });
       } catch {
