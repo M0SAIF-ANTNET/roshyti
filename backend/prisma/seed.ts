@@ -468,7 +468,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     { medicineId: medicines[1].id, medicineName: `${medicines[1].brandName} ${medicines[1].strength}`,
       quantity: 1, dosage: 'قرص يومياً', instructions: 'قبل النوم' },
   ];
-  const electronicRxId = id('prescriptions', demoRx.length);
+  const electronicRxId = id('prescriptions', 200);
   const electronicRxAt = at(-2 * DAY);
   const electronicPayload = canonicalPayload({
     prescriptionId: electronicRxId,
@@ -485,7 +485,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     verificationCode: 'RXSEED0001', claimCode: null, claimCodeExpiresAt: null, claimedAt: null,
     confirmedAt: electronicRxAt, createdAt: electronicRxAt, updatedAt: electronicRxAt });
   signedItems.forEach((item, i) => {
-    rxItems.push({ id: id('prescription_items', demoRx.length * 6 + i), prescriptionId: electronicRxId, position: i,
+    rxItems.push({ id: id('prescription_items', 1200 + i), prescriptionId: electronicRxId, position: i,
       medicineId: item.medicineId, rawName: item.medicineName, strength: medicines[i].strength,
       dosageForm: medicines[i].dosageForm, quantity: item.quantity, dosage: item.dosage,
       instructions: item.instructions, createdAt: electronicRxAt, updatedAt: electronicRxAt });
