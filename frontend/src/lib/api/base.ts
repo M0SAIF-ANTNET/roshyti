@@ -16,7 +16,10 @@ export const API_PREFIX = '/api';
 export function resolveApiOrigin(): string {
   const fromWindow = typeof window !== 'undefined' ? window.__ROSHYTI_ENV__?.apiUrl : undefined;
   const fromEnv = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_API_URL : undefined;
-  const raw = (fromWindow || fromEnv || 'http://localhost:4000').trim().replace(/\/+$/, '');
+  const raw = (fromWindow || fromEnv || '').trim().replace(/\/+$/, '');
+  // Empty means same origin: the browser calls /api on whatever host served the
+  // page, and Vercel's rewrite sends it to the backend service.
+
   return raw.endsWith(API_PREFIX) ? raw.slice(0, -API_PREFIX.length) : raw;
 }
 

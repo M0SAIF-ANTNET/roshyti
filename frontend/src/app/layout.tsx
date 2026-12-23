@@ -62,7 +62,7 @@ export const viewport: Viewport = {
  * (`NEXT_PUBLIC_API_URL`) wins over whatever was baked in at build time.
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
   return (
     <html lang="ar" dir="rtl" className={plexArabic.variable} suppressHydrationWarning>
       <head>
