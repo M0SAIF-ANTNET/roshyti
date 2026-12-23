@@ -11,7 +11,12 @@
 //  * seeded demo rows are flagged with isSimulated = true.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // The API image is built on node:22-bookworm-slim without openssl
+  // installed, so Prisma's runtime detection there falls back to
+  // debian-openssl-1.1.x while the runtime stage installs openssl and
+  // needs debian-openssl-3.0.x. Pin both so the query engine is present.
+  binaryTargets = ["native", "debian-openssl-3.0.x", "debian-openssl-1.1.x"]
 }
 
 datasource db {
