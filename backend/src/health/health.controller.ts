@@ -13,10 +13,14 @@ export class HealthController {
   @ApiOperation({ summary: 'Liveness and database connectivity probe' })
   async check() {
     const database = await this.prisma.ping();
+    const diagnostics = this.prisma.diagnostics();
     return {
       status: database ? 'ok' : 'degraded',
       service: 'roshyti-api',
       database,
+      databaseUrlSource: diagnostics.urlSource ?? null,
+      databaseHost: diagnostics.host ?? null,
+      databaseError: diagnostics.error ?? null,
       timestamp: new Date().toISOString(),
     };
   }
