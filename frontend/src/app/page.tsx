@@ -154,7 +154,7 @@ export default function LandingPage() {
                   <Image
                     src="/shots/plan-compare-1440.png"
                     alt={t('landing.v2.shotPlans')}
-                    width={1020}
+                    width={1000}
                     height={422}
                     className="w-full"
                   />
