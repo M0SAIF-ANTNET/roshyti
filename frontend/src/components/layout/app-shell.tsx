@@ -14,6 +14,7 @@ import {
   Pill,
   Search,
   Settings,
+  Truck,
   ShoppingBasket,
   ShieldCheck,
   Stethoscope,
@@ -56,6 +57,7 @@ const NAV: Record<Role, NavItem[]> = {
     { href: '/doctor', labelKey: 'doctor.title', icon: LayoutDashboard },
     { href: '/doctor/prescriptions/new', labelKey: 'doctor.newPrescription', icon: Stethoscope },
   ],
+  DELIVERY: [{ href: '/delivery', labelKey: 'nav.deliveries', icon: Truck }],
   ADMIN: [
     { href: '/admin', labelKey: 'admin.analytics', icon: LayoutDashboard },
     { href: '/admin/users', labelKey: 'admin.users', icon: Users },
@@ -146,7 +148,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
           </button>
 
-          <Logo href={user?.role === 'PHARMACY' ? '/portal' : user?.role === 'ADMIN' ? '/admin' : '/dashboard'} />
+          <Logo
+            href={
+              user?.role === 'PHARMACY'
+                ? '/portal'
+                : user?.role === 'ADMIN'
+                  ? '/admin'
+                  : user?.role === 'DELIVERY'
+                    ? '/delivery'
+                    : '/dashboard'
+            }
+          />
 
 
           <div className="ms-auto flex items-center gap-1.5">
