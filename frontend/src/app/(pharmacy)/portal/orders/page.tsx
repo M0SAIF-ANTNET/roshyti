@@ -27,7 +27,11 @@ export default function PortalOrdersPage() {
     <div className="space-y-8">
       <PageHeader eyebrow={t('portal.title')} title={t('portal.orders')} subtitle={t('portal.subtitle')} />
 
-      <div role="group" aria-label={t('orders.status')} className="flex flex-wrap gap-1.5">
+      <div
+        role="group"
+        aria-label={t('orders.status')}
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden"
+      >
         {filters.map((filter) => {
           const active = status === filter.value;
           return (
@@ -40,10 +44,10 @@ export default function PortalOrdersPage() {
                 setPage(1);
               }}
               className={cn(
-                'rounded-pill border px-3 py-1.5 text-[12px] transition-colors duration-150',
+                'shrink-0 whitespace-nowrap rounded-pill px-3.5 py-2 text-[12.5px] transition-colors duration-150',
                 active
-                  ? 'border-primary bg-primary-soft font-medium text-primary'
-                  : 'border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground',
+                  ? 'bg-primary font-medium text-primary-foreground'
+                  : 'bg-card text-muted-foreground shadow-sm hover:text-foreground',
               )}
             >
               {filter.label}
@@ -58,17 +62,20 @@ export default function PortalOrdersPage() {
 
       {query.data && query.data.data.length > 0 && (
         <>
-          <ul className="border-y border-border">
+          <ul className="space-y-2">
             {query.data.data.map((allocation) => (
-              <li key={allocation.id} className="border-b border-border last:border-b-0">
+              <li key={allocation.id}>
                 <Link
                   href={`/portal/orders/${allocation.order.id}`}
-                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 py-5 transition-colors hover:bg-accent/40 sm:px-2"
+                  className="group block rounded-lg bg-card px-4 py-4 shadow-sm transition-shadow hover:shadow-md"
                 >
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-medium" dir="ltr">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="whitespace-nowrap text-[14px] font-medium" dir="ltr">
                       {allocation.order.orderNumber}
                     </p>
+                    <StatusBadge kind="ALLOCATION" status={allocation.status} />
+                  </div>
+                  <div className="mt-1 min-w-0">
                     <p className="mt-0.5 text-[11.5px] text-muted-foreground">
                       {formatDate(allocation.order.placedAt, locale)} · {allocation.order.patient.fullName} ·{' '}
                       {t(`status.FULFILLMENT.${allocation.order.fulfillmentMethod}` as const)}
@@ -79,12 +86,11 @@ export default function PortalOrdersPage() {
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="mt-2 flex items-center gap-3">
                     <Money value={allocation.subtotal} strong />
                     <span className="hidden sm:inline">
                       <StatusBadge kind="ORDER" status={allocation.order.status} />
                     </span>
-                    <StatusBadge kind="ALLOCATION" status={allocation.status} />
                     <ArrowRight
                       className="size-4 text-muted-foreground/60 transition-transform duration-200 ease-out group-hover:-translate-x-0.5 group-hover:text-foreground rtl:rotate-180"
                       aria-hidden

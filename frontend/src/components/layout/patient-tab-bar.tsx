@@ -35,7 +35,7 @@ export function PatientTabBar() {
   return (
     <nav
       aria-label={t('nav.tabbar')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto grid max-w-[560px] grid-cols-4">
         {TABS.map((tab) => {

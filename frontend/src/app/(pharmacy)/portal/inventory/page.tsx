@@ -235,10 +235,10 @@ export default function InventoryPage() {
           aria-pressed={lowStock}
           onClick={() => { setLowStock((value) => !value); setPage(1); }}
           className={cn(
-            'rounded-pill border px-3 py-1.5 text-[12px] transition-colors duration-150',
+            'shrink-0 rounded-pill px-3.5 py-2 text-[12.5px] transition-colors duration-150',
             lowStock
-              ? 'border-warning/45 bg-warning-soft/70 font-medium text-warning'
-              : 'border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground',
+              ? 'bg-warning font-medium text-warning-foreground'
+              : 'bg-card text-muted-foreground shadow-sm hover:text-foreground',
           )}
         >
           {t('portal.lowStockOnly')}
@@ -251,7 +251,7 @@ export default function InventoryPage() {
 
       {query.data && query.data.data.length > 0 && (
         <>
-          <div className="overflow-x-auto border-y border-border [&_thead_tr]:border-b [&_thead_tr]:border-border">
+          <div className="overflow-x-auto rounded-lg bg-card shadow-sm">
             <Table>
               <TableHeader>
                 <TableRow>

@@ -93,7 +93,7 @@ export default function PortalOverviewPage() {
       )}
 
       {(pendingTotal > 0 || data.lowStockCount > 0) && (
-        <section aria-labelledby="today-heading" className="rounded-lg border border-primary/25 bg-primary-soft/40 p-4">
+        <section aria-labelledby="today-heading" className="rounded-lg bg-primary-soft/60 p-4 shadow-sm ring-1 ring-primary/20">
           <h2 id="today-heading" className="text-[13px] font-medium">
             {t('portal.todayTitle')}
           </h2>
@@ -116,9 +116,9 @@ export default function PortalOverviewPage() {
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {stats.map((stat) => (
-          <div key={stat.label} className="bg-card p-5">
+          <div key={stat.label} className="rounded-lg bg-card p-4 shadow-sm">
             <p className="micro-label">{stat.label}</p>
             <p className="mt-2 text-[1.5rem] font-semibold leading-none tracking-tight">{stat.value}</p>
             {stat.hint && <p className="mt-1.5 text-[11px] text-muted-foreground">{stat.hint}</p>}
@@ -147,7 +147,7 @@ export default function PortalOverviewPage() {
       <StoreLinkCard pharmacyId={data.id} />
 
       <section aria-labelledby="recent-orders-heading">
-        <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
+        <div className="flex items-end justify-between gap-4">
           <h2 id="recent-orders-heading" className="title-2">
             {t('portal.orders')}
           </h2>
@@ -169,12 +169,12 @@ export default function PortalOverviewPage() {
             </p>
           )}
           {recent.data && recent.data.data.length > 0 && (
-            <ul className="divide-y divide-border">
+            <ul className="mt-3 space-y-2">
               {recent.data.data.map((allocation) => (
                 <li key={allocation.id}>
                   <Link
                     href={`/portal/orders/${allocation.order.id}`}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3.5 transition-colors hover:text-primary"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card px-4 py-3.5 shadow-sm transition-shadow hover:shadow-md"
                   >
                     <span className="min-w-0">
                       <span className="block text-[13.5px] font-medium" dir="ltr">
