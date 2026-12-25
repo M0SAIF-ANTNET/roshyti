@@ -1,6 +1,6 @@
 /** Types mirroring the NestJS API exactly. Money is always a decimal string. */
 
-export type Role = 'PATIENT' | 'PHARMACY' | 'ADMIN' | 'DOCTOR';
+export type Role = 'PATIENT' | 'PHARMACY' | 'ADMIN' | 'DOCTOR' | 'DELIVERY';
 export type DoctorStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 export type PrescriptionOrigin = 'MANUAL' | 'SCANNED' | 'ELECTRONIC';
 export type SignatureReason = 'OK' | 'NOT_ELECTRONIC' | 'UNSIGNED' | 'SIGNATURE_MISMATCH' | 'NO_DOCTOR';
@@ -804,4 +804,46 @@ export interface PrescriptionOcrResult {
   requiresPharmacistConfirmation: boolean;
   authenticity: string;
   next: string;
+}
+
+
+/* ---------------------------------------------------------------- delivery */
+
+export type DeliveryTaskStatus = 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED';
+
+export interface CourierDeliveryTask {
+  id: string;
+  status: DeliveryTaskStatus;
+  mine: boolean;
+  orderId: string;
+  orderNumber: string;
+  orderStatus: OrderStatus;
+  total: string;
+  itemCount: number;
+  placedAt: string;
+  estimatedMinutes: number | null;
+  claimedAt: string | null;
+  pickedUpAt: string | null;
+  deliveredAt: string | null;
+  notes: string | null;
+  pharmacy: { name: string; district: string | null; city: string; phone: string } | null;
+  address: {
+    label: string;
+    recipientName: string;
+    phone: string;
+    line1: string;
+    line2: string | null;
+    district: string | null;
+    city: string;
+    governorate: string;
+    latitude: string;
+    longitude: string;
+  } | null;
+}
+
+export interface DeliveryTaskBoard {
+  assigned: CourierDeliveryTask[];
+  available: CourierDeliveryTask[];
+  delivered: CourierDeliveryTask[];
+  counts: { assigned: number; available: number; delivered: number };
 }
