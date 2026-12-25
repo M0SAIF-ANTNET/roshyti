@@ -40,6 +40,7 @@ enum RoleName {
   PHARMACY
   DOCTOR
   ADMIN
+  DELIVERY
 }
 
 enum UserStatus {
@@ -262,6 +263,7 @@ model User {
   auditLogs                  AuditLog[]
   inventoryHistory           InventoryHistory[]
   orderStatusEvents          OrderStatusEvent[]
+  courierTasks               DeliveryTask[]                @relation("CourierTasks")
   uploadedFiles              PrescriptionFile[]
   optimizationRequests       OptimizationRequest[]
   dispensingChecks           PrescriptionDispensingCheck[]
@@ -910,9 +912,12 @@ model DeliveryTask {
   allocationId     String?                  @db.Uuid
   allocation       PharmacyOrderAllocation? @relation(fields: [allocationId], references: [id], onDelete: SetNull)
   status           DeliveryStatus           @default(PENDING)
+  courierUserId    String?                  @db.Uuid
+  courier          User?                    @relation("CourierTasks", fields: [courierUserId], references: [id], onDelete: SetNull)
   courierName      String?
   courierPhone     String?
   estimatedMinutes Int?
+  claimedAt        DateTime?
   pickedUpAt       DateTime?
   deliveredAt      DateTime?
   notes            String?
@@ -920,6 +925,7 @@ model DeliveryTask {
   updatedAt        DateTime                 @updatedAt
 
   @@index([orderId])
+  @@index([courierUserId])
   @@map("delivery_tasks")
 }
 
