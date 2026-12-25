@@ -409,4 +409,9 @@ export const enPages = {
   'admin.saved': 'Settings saved',
   'store.notInStore': 'This pharmacy does not have that medicine right now. Try another one.',
   'medicines.orderFrom': 'Order',
+  'portal.todayTitle': 'Waiting for you',
+  'portal.pendingLine': '{count} order(s) waiting for your confirmation',
+  'portal.lowStockLine': '{count} item(s) running low',
+  'portal.reviewOrders': 'Review orders',
+  'portal.reviewStock': 'Review stock',
 } as const;

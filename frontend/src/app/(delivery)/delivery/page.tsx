@@ -168,7 +168,10 @@ function NextStop({
         {task.pharmacy?.name ?? '—'}
         {address ? ` -> ${address.line1}${address.district ? ` · ${address.district}` : ''}` : ''}
       </p>
-      <p className="mt-1 text-[11.5px] text-muted-foreground">{t('delivery.nextStopHint')}</p>
+      <p className="mt-1 text-[11.5px] text-muted-foreground">
+        {task.estimatedMinutes ? `${t('delivery.eta')}: ${t('delivery.minutes', { n: task.estimatedMinutes })} · ` : ''}
+        {t('delivery.nextStopHint')}
+      </p>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {address && (

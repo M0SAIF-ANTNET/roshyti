@@ -570,4 +570,9 @@ export const arPages = {
   'admin.saved': 'الإعدادات اتحفظت',
   'store.notInStore': 'الدوا ده مش متاح في الصيدلية دي دلوقتي. جرّب صيدلية تانية.',
   'medicines.orderFrom': 'اطلب',
+  'portal.todayTitle': 'محتاج منك دلوقتي',
+  'portal.pendingLine': '{count} طلب مستني تأكيدك',
+  'portal.lowStockLine': '{count} صنف مخزونه قل',
+  'portal.reviewOrders': 'راجع الطلبات',
+  'portal.reviewStock': 'راجع المخزون',
 } as const;

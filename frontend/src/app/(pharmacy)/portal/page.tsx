@@ -46,6 +46,8 @@ export default function PortalOverviewPage() {
           ? { title: t('status.PHARMACY.REJECTED'), body: data.suspensionReason || t('portal.rejectedNote'), tone: 'danger' as const }
           : null;
 
+  const pendingTotal = pending.data?.meta.total ?? 0;
+
   const stats = [
     { label: t('portal.inventoryCount'), value: <span className="numeric">{data.inventoryCount}</span> },
     { label: t('portal.lowStock'), value: <span className="numeric">{data.lowStockCount}</span> },
@@ -88,6 +90,30 @@ export default function PortalOverviewPage() {
             <p className="mt-1 text-[12.5px] leading-relaxed text-foreground/75">{notice.body}</p>
           </div>
         </div>
+      )}
+
+      {(pendingTotal > 0 || data.lowStockCount > 0) && (
+        <section aria-labelledby="today-heading" className="rounded-lg border border-primary/25 bg-primary-soft/40 p-4">
+          <h2 id="today-heading" className="text-[13px] font-medium">
+            {t('portal.todayTitle')}
+          </h2>
+          <ul className="mt-2 space-y-1 text-[12.5px] text-foreground/80">
+            {pendingTotal > 0 && <li>{t('portal.pendingLine', { count: pendingTotal })}</li>}
+            {data.lowStockCount > 0 && <li>{t('portal.lowStockLine', { count: data.lowStockCount })}</li>}
+          </ul>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {pendingTotal > 0 && (
+              <Button asChild size="sm">
+                <Link href="/portal/orders">{t('portal.reviewOrders')}</Link>
+              </Button>
+            )}
+            {data.lowStockCount > 0 && (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/portal/inventory">{t('portal.reviewStock')}</Link>
+              </Button>
+            )}
+          </div>
+        </section>
       )}
 
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">

@@ -157,7 +157,7 @@ export default function InventoryPage() {
 
             <Dialog open={addOpen} onOpenChange={setAddOpen}>
               <DialogTrigger asChild>
-                <Button>
+                <Button variant="outline">
                   <Plus />
                   {t('portal.addStock')}
                 </Button>
