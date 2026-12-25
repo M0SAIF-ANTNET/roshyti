@@ -92,7 +92,7 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-24 lg:pb-0">
       <PageHeader
         title={t('checkout.title')}
         subtitle={t('checkout.subtitle')}
@@ -102,6 +102,18 @@ export default function CheckoutPage() {
           </Button>
         }
       />
+
+      {/* On a phone the number you are about to pay comes first, not last. */}
+      <div className="flex items-baseline justify-between gap-4 rounded-lg bg-card px-5 py-4 shadow-sm lg:hidden">
+        <div className="min-w-0">
+          <p className="text-[12px] text-muted-foreground">{t('checkout.total')}</p>
+          <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
+            {t(`optimization.planKind.${data.kind}` as const)} · <span className="numeric">{data.pharmacyCount}</span>{' '}
+            {t('units.pharmacies')}
+          </p>
+        </div>
+        <Money value={data.totalCost} strong className="text-[1.35rem]" />
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
         <div className="space-y-8">
@@ -156,7 +168,7 @@ export default function CheckoutPage() {
                 <label
                   key={method.value}
                   htmlFor={method.value}
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/25 has-[:checked]:border-primary has-[:checked]:bg-primary-soft/40"
+                  className="flex cursor-pointer items-start gap-3 rounded-lg bg-card p-4 shadow-sm ring-1 ring-transparent transition-shadow hover:shadow-md has-[:checked]:bg-primary-soft/40 has-[:checked]:ring-2 has-[:checked]:ring-primary"
                 >
                   <RadioGroupItem value={method.value} id={method.value} className="mt-0.5" />
                   <span className="min-w-0">
@@ -216,7 +228,7 @@ export default function CheckoutPage() {
         </div>
 
         <aside className="h-fit lg:sticky lg:top-[84px]">
-          <div className="rounded-lg border border-border bg-card p-5">
+          <div className="rounded-lg bg-card p-5 shadow-sm">
             <h2 className="title-3">{t('checkout.summary')}</h2>
             <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
               {t(`optimization.planKind.${data.kind}` as const)} · <span className="numeric">{data.pharmacyCount}</span>{' '}
@@ -238,7 +250,7 @@ export default function CheckoutPage() {
             </div>
 
             <Button
-              className="mt-5 w-full"
+              className="mt-5 hidden w-full lg:flex"
               size="lg"
               onClick={() => void submit()}
               loading={createOrder.isPending}
@@ -250,6 +262,24 @@ export default function CheckoutPage() {
             <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{t('checkout.fulfillmentNote')}</p>
           </div>
         </aside>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background px-4 py-3 shadow-[0_-8px_24px_-18px_rgba(6,17,13,0.45)] lg:hidden">
+        <div className="mx-auto flex max-w-[560px] items-center gap-3">
+          <div className="min-w-0 shrink-0">
+            <p className="text-[11px] text-muted-foreground">{t('checkout.total')}</p>
+            <Money value={data.totalCost} strong className="text-[15px]" />
+          </div>
+          <Button
+            className="w-full"
+            size="lg"
+            onClick={() => void submit()}
+            loading={createOrder.isPending}
+            disabled={needsAddress && !selectedAddress}
+          >
+            {createOrder.isPending ? t('checkout.placing') : t('checkout.placeOrder')}
+          </Button>
+        </div>
       </div>
     </div>
   );

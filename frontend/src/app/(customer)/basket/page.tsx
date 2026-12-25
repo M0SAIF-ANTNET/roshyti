@@ -339,7 +339,7 @@ export default function BasketPage() {
       </div>
 
       {items.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden">
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background px-4 py-3 shadow-[0_-8px_24px_-18px_rgba(6,17,13,0.45)] lg:hidden">
           <div className="mx-auto flex max-w-[560px] items-center gap-3">
             <p className="min-w-0 shrink-0 text-[12.5px] text-muted-foreground">
               <span className="numeric font-medium text-foreground">{items.length}</span> {t('basket.items')}
