@@ -3,6 +3,7 @@
 import { AppShell } from '@/components/layout/app-shell';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { PatientTabBar } from '@/components/layout/patient-tab-bar';
 import { useAuth } from '@/lib/auth/auth-context';
 
 /**
@@ -25,10 +26,11 @@ export function PatientChrome({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main id="main" className="flex-1">
+      <main id="main" className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
         {children}
       </main>
       <SiteFooter />
+      <PatientTabBar />
     </div>
   );
 }

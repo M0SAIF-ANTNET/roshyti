@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { LocaleToggle } from '@/components/layout/locale-toggle';
+import { PatientTabBar } from '@/components/layout/patient-tab-bar';
 import { Logo } from '@/components/layout/logo';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useBasketCount } from '@/lib/basket';
@@ -215,10 +216,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        <main id="main" className="min-w-0 flex-1 py-8">
+        <main id="main" className="min-w-0 flex-1 py-8 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-8">
           <div className="mx-auto max-w-[1080px] space-y-6">{children}</div>
         </main>
       </div>
+
+      {user?.role === 'PATIENT' && <PatientTabBar />}
     </div>
   );
 }

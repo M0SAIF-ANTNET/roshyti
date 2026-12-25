@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Minus, Plus, ShieldCheck } from 'lucide-react';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { PatientTabBar } from '@/components/layout/patient-tab-bar';
 import { HeroArt, HeroArtMobile } from '@/components/marketing/hero-art';
 import { HeroSearch } from '@/components/marketing/hero-search';
 import { useI18n } from '@/lib/i18n';
@@ -30,7 +31,7 @@ export default function LandingPage() {
   const Arrow = isRtl ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <SiteHeader />
 
       <main id="main">
@@ -57,7 +58,7 @@ export default function LandingPage() {
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Link
                   href="/register"
-                  className="group inline-flex h-11 items-center gap-2 rounded-pill border border-paper/25 px-5 text-[14px] text-paper/85 transition-colors hover:border-paper/45 hover:text-paper"
+                  className="group inline-flex h-12 items-center gap-2 rounded-pill border border-paper/25 px-6 text-[14.5px] text-paper/85 transition-colors hover:border-paper/45 hover:text-paper"
                 >
                   {t('landing.hero.ctaPrescription')}
                   <Arrow className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5" aria-hidden />
@@ -178,6 +179,7 @@ export default function LandingPage() {
       </main>
 
       <SiteFooter />
+      <PatientTabBar />
     </div>
   );
 }

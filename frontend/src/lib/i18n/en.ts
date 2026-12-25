@@ -45,6 +45,9 @@ export const en: Dictionary = {
 
   'nav.home': 'Home',
   'nav.medicines': 'Medicines',
+  'nav.tabbar': 'Bottom navigation',
+  'nav.tabSearch': 'Search',
+  'nav.tabAccount': 'Account',
   'nav.howItWorks': 'How it works',
   'nav.faqs': 'FAQ',
   'nav.login': 'Sign in',

@@ -128,9 +128,12 @@ export default function MedicinesPage() {
 
         {query.data && query.data.data.length > 0 && (
           <>
-            <ul className="divide-y divide-border border-y border-border">
+            <ul className="space-y-2">
               {query.data.data.map((medicine) => (
-                <li key={medicine.id} className="flex items-center gap-3 py-4 sm:px-3">
+                <li
+                  key={medicine.id}
+                  className="flex items-center gap-3 rounded-lg bg-card px-4 py-4 shadow-sm transition-shadow hover:shadow-md sm:px-5"
+                >
                   <Link
                     href={`/medicines/${medicine.id}`}
                     className="group grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1 transition-colors hover:text-primary sm:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]"

@@ -43,6 +43,9 @@ export const ar = {
 
   'nav.home': 'الرئيسية',
   'nav.medicines': 'الأدوية',
+  'nav.tabbar': 'التنقل السفلي',
+  'nav.tabSearch': 'بحث',
+  'nav.tabAccount': 'حسابي',
   'nav.howItWorks': 'كيف يعمل',
   'nav.faqs': 'الأسئلة الشائعة',
   'nav.login': 'دخول',
