@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Trash2 } from 'lucide-react';
+import { Camera, Plus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -36,6 +36,7 @@ export default function NewPrescriptionPage() {
   const router = useRouter();
   const create = useCreatePrescription();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [startingPhoto, setStartingPhoto] = useState(false);
   const form = useForm<FormValues>({
     defaultValues: { doctorName: '', issuedAt: '', notes: '', items: [{ rawName: '', quantity: 1 }] },
   });
@@ -70,6 +71,25 @@ export default function NewPrescriptionPage() {
     }
   });
 
+  /**
+   * Photo-first entry: a draft prescription is the container the photo and its
+   * suggestions live in, so opening the camera means creating one first and
+   * landing on it. The camera itself is one tap away there, with a real user
+   * gesture, which is what browsers require before they open a file input.
+   */
+  const startFromPhoto = async () => {
+    setServerError(null);
+    setStartingPhoto(true);
+    try {
+      const prescription = await create.mutateAsync({ items: [] });
+      router.push(`/prescriptions/${prescription.id}`);
+    } catch (error) {
+      setServerError(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
+    } finally {
+      setStartingPhoto(false);
+    }
+  };
+
   const onPick = (index: number, medicine: Medicine) => {
     form.setValue(`items.${index}.medicineId`, medicine.id);
     form.setValue(`items.${index}.displayName`, `${medicine.brandName} ${medicine.strength}`);
@@ -86,6 +106,25 @@ export default function NewPrescriptionPage() {
         title={t('prescriptions.new')}
         subtitle={t('prescriptions.ocrNote')}
       />
+
+      <section
+        aria-labelledby="photo-heading"
+        className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-5"
+      >
+        <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-primary-soft text-primary">
+          <Camera className="size-[18px]" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="photo-heading" className="text-[13.5px] font-medium">
+            {t('prescriptions.photoFirstTitle')}
+          </h2>
+          <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{t('prescriptions.photoFirstBody')}</p>
+        </div>
+        <Button type="button" variant="outline" loading={startingPhoto} onClick={() => void startFromPhoto()}>
+          <Camera />
+          {t('ocr.action')}
+        </Button>
+      </section>
 
       <form onSubmit={onSubmit} noValidate>
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
