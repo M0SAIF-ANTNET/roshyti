@@ -292,8 +292,13 @@ export default function OrderDetailPage() {
             )}
             {testPayment && (
               <p className="mt-3 rounded-md border border-warning/35 bg-warning-soft/60 px-3 py-2 text-[11.5px] leading-relaxed text-foreground/80">
-                <span className="font-medium">{t('checkout.testBadge')}</span> ·{' '}
-                {locale === 'ar' && payments.data?.note ? payments.data.note : t('checkout.testNote')}
+                {locale === 'ar' && payments.data?.note ? (
+                  payments.data.note
+                ) : (
+                  <>
+                    <span className="font-medium">{t('checkout.testBadge')}</span> · {t('checkout.testNote')}
+                  </>
+                )}
               </p>
             )}
           </section>
