@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAddresses, useOptimizationRequest, usePlan } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import type { FulfillmentPlan } from '@/lib/api/types';
 import type { MissingItem } from '@/lib/api/types';
 
 export default function OptimizationPage() {
@@ -71,6 +73,31 @@ export default function OptimizationPage() {
   const request = query.data;
   const missing = (request.responsePayload as { missing?: MissingItem[] } | null)?.missing ?? [];
 
+  /**
+   * Two numbers, kept apart on purpose: the solver's own compute time, and how
+   * much of the round trip was the container waking up. Showing only the round
+   * trip made a 30 ms solve read as "computed in 3.6 s".
+   */
+  const computeMs = request.solverMeta?.solveTimeMs ?? null;
+  const startupMs =
+    computeMs != null && request.durationMs != null && request.durationMs - computeMs > 1000
+      ? request.durationMs - computeMs
+      : null;
+
+  /**
+   * The three priorities can land on the same allocation (one pharmacy is
+   * cheapest, fastest and fewest at once). Three identical cards would look like
+   * three choices, so they collapse into one with a line saying why.
+   */
+  const sameAllocation = (a: FulfillmentPlan, b: FulfillmentPlan) =>
+    a.totalCost === b.totalCost &&
+    a.estimatedDeliveryMinutes === b.estimatedDeliveryMinutes &&
+    a.pharmacyCount === b.pharmacyCount;
+  const firstPlan: FulfillmentPlan | undefined = plans[0];
+  const identicalPlans =
+    plans.length > 1 && firstPlan !== undefined && plans.every((plan) => sameAllocation(plan, firstPlan));
+  const shownPlans = identicalPlans ? plans.slice(0, 1) : plans;
+
   return (
     <div className="space-y-10">
       <PageHeader
@@ -101,12 +128,17 @@ export default function OptimizationPage() {
           <Clock className="size-3.5" aria-hidden />
           {t(`optimization.priority.${request.priority}` as const)}
         </span>
-        {request.durationMs != null && (
+        {computeMs != null && (
           <span className="inline-flex items-center gap-1.5">
             {t('optimization.duration')}{' '}
             <span className="numeric" dir="ltr">
-              {request.durationMs} ms
+              {computeMs} ms
             </span>
+            {startupMs != null && (
+              <span className="text-[11px] text-muted-foreground">
+                ({t('optimization.startupNote', { ms: startupMs })})
+              </span>
+            )}
           </span>
         )}
       </div>
@@ -166,8 +198,13 @@ export default function OptimizationPage() {
             </p>
             <p className="hidden text-[12px] text-muted-foreground sm:block">{t('optimization.plansHint')}</p>
           </div>
-          <div className="mt-6 grid items-stretch gap-5 lg:grid-cols-3">
-            {plans.map((plan) => (
+          {identicalPlans && (
+            <p className="mt-4 rounded-md border border-info/30 bg-info-soft px-3.5 py-2.5 text-[12.5px] leading-relaxed text-foreground/80">
+              {t('optimization.plansIdentical')}
+            </p>
+          )}
+          <div className={cn('mt-6 grid items-stretch gap-5', shownPlans.length > 1 && 'lg:grid-cols-3')}>
+            {shownPlans.map((plan) => (
               <PlanCard
                 key={plan.id}
                 plan={plan}
