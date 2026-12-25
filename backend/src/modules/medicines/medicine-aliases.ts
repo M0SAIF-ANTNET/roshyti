@@ -30,7 +30,24 @@ const ARABIC_BRAND_ALIASES: Record<string, string[]> = {
   'زيثروماكس': ['Zithromax'],
   'زتروماكس': ['Zithromax'],
   'فلاجيل': ['Flagyl'],
+  // pain and inflammation
+  'كتافلام': ['Cataflam'],
+  'كتافلم': ['Cataflam'],
+  'كاتافلام': ['Cataflam'],
+  'فولتارين': ['Voltaren'],
+  'فولتارن': ['Voltaren'],
+  'فولتارين ايمولجيل': ['Voltaren'],
+  // cold and flu
+  'كونجستال': ['Congestal'],
+  'كنجستال': ['Congestal'],
+  'كونجستل': ['Congestal'],
   // stomach
+  'زنتاك': ['Zantac'],
+  'زانتاك': ['Zantac'],
+  'زنتك': ['Zantac'],
+  'لوسك': ['Losec'],
+  'لوزك': ['Losec'],
+  'لوسيك': ['Losec'],
   'نيكسيوم': ['Nexium'],
   'نيكسوم': ['Nexium'],
   // allergy

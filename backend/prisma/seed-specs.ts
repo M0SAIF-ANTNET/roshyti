@@ -145,4 +145,9 @@ export const MARKET_EXAMPLES: typeof MEDICINES = [
   { brand: 'Telfast Suspension', generic: 'Fexofenadine', ingredient: 'Fexofenadine Hydrochloride', strength: '30 mg/5 ml', form: 'SUSPENSION', pack: '100 ml', manufacturer: 'Sanofi', rx: false },
   { brand: 'Strepsils Honey & Lemon', generic: 'Dichlorobenzyl Alcohol + Amylmetacresol', ingredient: '2,4-Dichlorobenzyl Alcohol + Amylmetacresol', strength: '1.2 mg + 0.6 mg', form: 'OTHER', pack: '24 lozenges', manufacturer: 'Reckitt', rx: false },
   { brand: 'Ventolin', generic: 'Salbutamol', ingredient: 'Salbutamol Sulfate', strength: '2 mg', form: 'TABLET', pack: '20 tablets', manufacturer: 'GSK', rx: true },
+  { brand: 'Cataflam', generic: 'Diclofenac Potassium', ingredient: 'Diclofenac Potassium', strength: '50 mg', form: 'TABLET', pack: '20 tablets', manufacturer: 'Novartis', rx: false },
+  { brand: 'Congestal', generic: 'Paracetamol + Pseudoephedrine + Chlorpheniramine', ingredient: 'Paracetamol + Pseudoephedrine Hydrochloride + Chlorpheniramine Maleate', strength: '500 mg + 30 mg + 2 mg', form: 'TABLET', pack: '20 tablets', manufacturer: 'Sigma', rx: false },
+  { brand: 'Voltaren', generic: 'Diclofenac Sodium', ingredient: 'Diclofenac Sodium', strength: '50 mg', form: 'TABLET', pack: '20 tablets', manufacturer: 'Novartis', rx: false },
+  { brand: 'Zantac', generic: 'Ranitidine', ingredient: 'Ranitidine Hydrochloride', strength: '150 mg', form: 'TABLET', pack: '20 tablets', manufacturer: 'GSK', rx: false },
+  { brand: 'Losec', generic: 'Omeprazole', ingredient: 'Omeprazole', strength: '20 mg', form: 'CAPSULE', pack: '14 capsules', manufacturer: 'AstraZeneca', rx: true },
 ];
