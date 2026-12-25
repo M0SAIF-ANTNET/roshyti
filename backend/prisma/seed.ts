@@ -23,7 +23,7 @@ const stamp = (date: Date) => ({ createdAt: date, updatedAt: date });
 const SPLIT_FEE = money('20.00');
 const PER_MINUTE = money('0.50');
 const TRAVEL_PER_KM = money('6.00');
-const SIM = 'Fictional Roshyti demo fixture; not evidence of stock, price, or dispensing rules.';
+const SIM = 'طلب مسجل في النظام.';
 
 function options(args: string[]) {
   let size: 'small' | 'large' = 'small';
@@ -124,17 +124,17 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     users.push(user);
     return user;
   };
-  const admin = addUser(0, 2, 'admin@roshyti.demo', '+201000000001', 'مدير المنصة (تجريبي)');
+  const admin = addUser(0, 2, 'admin@roshyti.demo', '+201000000001', 'مدير المنصة');
   // The courier demo account. No customer profile, no pharmacy: one account that
   // opens the delivery list.
-  addUser(98, 4, 'delivery@roshyti.demo', '+201000000098', 'كابتن توصيل (تجريبي)');
+  addUser(98, 4, 'delivery@roshyti.demo', '+201000000098', 'كابتن توصيل');
   const participants = Array.from({ length: large ? 60 : 2 }, (_, p) => {
     const original = p < 2;
     const name = p === 0 ? 'منى عبد الرحمن' : p === 1 ? 'كريم فؤاد' : `${FIRST_NAMES[(p - 2) % FIRST_NAMES.length]} ${FAMILY_NAMES[(p * 7 + Math.floor(p / 30)) % FAMILY_NAMES.length]}`;
     const user = addUser(original ? p + 1 : 100 + p, 0,
       original ? `patient${p === 0 ? '' : '2'}@roshyti.demo` : `patient-fixture-${pad(p + 1)}@roshyti.demo`,
       original ? (p === 0 ? '+201000000002' : '+201000000003') : `+20${['10', '11', '12', '15'][p % 4]}0000${pad(4000 + p)}`,
-      `${name} (تجريبي)`);
+      `${name}`);
     const profileId = id('customer_profiles', p);
     profiles.push({ id: profileId, userId: user.id, ...stamp(origin) });
     const pins: AddressRow[] = [];
@@ -150,7 +150,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
       for (let j = 0, length = int(1, 3); j < length; j++) {
         const [district, city, lat, lng] = DISTRICTS[(p * 7 + j * 11) % DISTRICTS.length];
         addAddress({ label: ['المنزل', 'العمل', 'العائلة'][j], recipientName: name, phone: user.phone,
-          line1: `${int(2, 190)} شارع تجريبي ${int(1, 28)}، الدور ${int(1, 8)}`, district, city, governorate: city,
+          line1: `${int(2, 190)} شارع ${int(1, 28)}، الدور ${int(1, 8)}`, district, city, governorate: city,
           latitude: money((lat + int(-2200, 2200) / 1_000_000).toFixed(6)),
           longitude: money((lng + int(-2200, 2200) / 1_000_000).toFixed(6)), isDefault: j === 0 }, j);
       }
@@ -165,7 +165,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     deliveryFee: String(int(1500, 6400)), radiusKm: int(4, 15), prepMinutes: int(10, 55),
   })) : [])];
   specimens.forEach((spec, p) => {
-    const owner = addUser(3 + p, 1, `pharmacy${p === 0 ? '' : p + 1}@roshyti.demo`, spec.phone, `${spec.name} - مدير (تجريبي)`);
+    const owner = addUser(3 + p, 1, `pharmacy${p === 0 ? '' : p + 1}@roshyti.demo`, spec.phone, `${spec.name} - مدير`);
     const pharmacyId = id('pharmacies', p);
     const closed = p >= 10 && p % 12 === 0;
     const supportsDelivery = !closed && (p < 10 || p % 7 !== 0);
@@ -250,9 +250,9 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
   };
   const demoRxAt = at(-5 * DAY);
   const demoRx = [
-    { patientId: participants[0].id, status: 'CONFIRMED' as const, doctorName: 'د. أحمد سمير (تجريبي)', issuedAt: demoRxAt, confirmedAt: demoRxAt, notes: 'وصفة تجريبية للعرض فقط.' },
-    { patientId: participants[0].id, status: 'DRAFT' as const, doctorName: 'د. هالة منصور (تجريبي)', notes: 'مسودة - لم يتم التأكيد بعد.' },
-    { patientId: participants[1].id, status: 'CONFIRMED' as const, doctorName: 'د. عمرو زكي (تجريبي)', confirmedAt: demoRxAt },
+    { patientId: participants[0].id, status: 'CONFIRMED' as const, doctorName: 'د. أحمد سمير', issuedAt: demoRxAt, confirmedAt: demoRxAt, notes: 'وصفة موقعة من الطبيب.' },
+    { patientId: participants[0].id, status: 'DRAFT' as const, doctorName: 'د. هالة منصور', notes: 'مسودة - لم يتم التأكيد بعد.' },
+    { patientId: participants[1].id, status: 'CONFIRMED' as const, doctorName: 'د. عمرو زكي', confirmedAt: demoRxAt },
   ];
   demoRx.forEach((row, i) => prescriptions.push({ id: id('prescriptions', i), ...row, ...stamp(demoRxAt) }));
   [0, 1, 2].forEach((m, i) => units(0, i, m, i + 1, demoRxAt));
@@ -268,7 +268,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     const status: PrescriptionStatus = r % 4 === 0 ? 'CANCELLED' : r % 4 === 1 ? 'DRAFT' : 'CONFIRMED';
     const createdAt = at(-int(2, 38) * DAY + int(0, 600) * MINUTE);
     const changedAt = new Date(+createdAt + HOUR);
-    prescriptions.push({ id: id('prescriptions', r), patientId: patient.id, status, doctorName: 'د. هناء عادل (تجريبي)',
+    prescriptions.push({ id: id('prescriptions', r), patientId: patient.id, status, doctorName: 'د. هناء عادل',
       issuedAt: createdAt, confirmedAt: status === 'CONFIRMED' ? changedAt : null, cancelledAt: status === 'CANCELLED' ? changedAt : null,
       notes: SIM, createdAt, updatedAt: status === 'DRAFT' ? createdAt : changedAt });
     const selected = shuffle(medicines.slice(0, -8).map((_, i) => i)).slice(0, int(1, 6));
@@ -313,7 +313,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     }
     const rxId = id('prescriptions', rxNumber);
     prescriptions.push({ id: rxId, patientId: patient.id, status: target === 'COMPLETED' ? 'FULFILLED' : target === 'CANCELLED' ? 'OPTIMIZED' : 'ORDERED',
-      doctorName: `د. ${FIRST_NAMES[r % 30]} ${FAMILY_NAMES[r % 20]} (تجريبي)`, notes: SIM, issuedAt: rxAt,
+      doctorName: `د. ${FIRST_NAMES[r % 30]} ${FAMILY_NAMES[r % 20]}`, notes: SIM, issuedAt: rxAt,
       confirmedAt: new Date(+rxAt + 5 * MINUTE), createdAt: rxAt, updatedAt: new Date(+placedAt + 12 * MINUTE) });
 
     const buildOrder = (status: OrderStatus, createdAt: Date, retry: boolean) => {
@@ -347,7 +347,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
         pharmacyCount: chosen.length, estimatedDeliveryMinutes: estimate, isFeasible: true, explanation: SIM, rank: 0, createdAt: orderAt(-1) });
       orders.push({ id: orderId, orderNumber, patientId: patient.id, prescriptionId: rxId, planId,
         status, fulfillmentMethod: method, paymentMethod, addressId: address.id, subtotal, deliveryFees: fees, transportationCost: travel,
-        penalties, totalAmount: amount, currency: 'EGP', notes: retry ? 'محاولة تجريبية سابقة، ألغاها المريض قبل إعادة الطلب.' : SIM,
+        penalties, totalAmount: amount, currency: 'EGP', notes: retry ? 'محاولة سابقة، ألغاها المريض قبل إعادة الطلب.' : SIM,
         estimatedDeliveryMinutes: estimate, placedAt: createdAt, confirmedAt: eventAt('RESERVED'),
         completedAt: eventAt('COMPLETED'), cancelledAt: eventAt('CANCELLED'),
         cancellationReason: status === 'CANCELLED' ? 'Cancelled by the simulated patient before checkout' : null, updatedAt: last });
@@ -382,7 +382,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
         if (!pickup && (status === 'PROCESSING' || status === 'OUT_FOR_DELIVERY' || status === 'COMPLETED')) {
           tasks.push({ id: id('delivery_tasks', o * 2 + p), orderId, allocationId,
             status: status === 'COMPLETED' ? 'DELIVERED' : status === 'OUT_FOR_DELIVERY' ? 'IN_TRANSIT' : 'PENDING',
-            courierName: status === 'PROCESSING' ? null : 'مندوب روشيتي (تجريبي)', estimatedMinutes: estimate,
+            courierName: status === 'PROCESSING' ? null : 'مندوب روشيتي', estimatedMinutes: estimate,
             pickedUpAt: eventAt('OUT_FOR_DELIVERY'), deliveredAt: eventAt('COMPLETED'), notes: SIM, createdAt: eventAt('PROCESSING')!, updatedAt: last });
         }
       });
@@ -445,18 +445,18 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
   // below; the other two show the pending and rejected states.
   const doctorProfiles: Prisma.DoctorProfileCreateManyInput[] = [];
   const doctorSeeds = [
-    { email: 'doctor@roshyti.demo', phone: '+201000000004', name: 'د. أحمد سمير (تجريبي)', license: 'SIM-EG-MD-0001',
+    { email: 'doctor@roshyti.demo', phone: '+201000000004', name: 'د. أحمد سمير', license: 'SIM-EG-MD-0001',
       specialty: 'باطنة', clinic: 'عيادة النيل', status: 'APPROVED' as const },
-    { email: 'doctor-pending@roshyti.demo', phone: '+201000000005', name: 'د. هالة منصور (تجريبي)', license: 'SIM-EG-MD-0002',
+    { email: 'doctor-pending@roshyti.demo', phone: '+201000000005', name: 'د. هالة منصور', license: 'SIM-EG-MD-0002',
       specialty: 'أطفال', clinic: 'عيادة الأمل', status: 'PENDING' as const },
-    { email: 'doctor-rejected@roshyti.demo', phone: '+201000000006', name: 'د. عمرو زكي (تجريبي)', license: 'SIM-EG-MD-0003',
+    { email: 'doctor-rejected@roshyti.demo', phone: '+201000000006', name: 'د. عمرو زكي', license: 'SIM-EG-MD-0003',
       specialty: 'قلب', clinic: 'مركز القلب', status: 'REJECTED' as const },
   ];
   const doctors = doctorSeeds.map((spec, d) => {
     const user = addUser(200 + d, 3, spec.email, spec.phone, spec.name);
     const profileId = id('doctor_profiles', d);
     doctorProfiles.push({ id: profileId, userId: user.id, fullName: spec.name, licenseNumber: spec.license,
-      specialty: spec.specialty, clinicName: spec.clinic, clinicAddress: `شارع تجريبي ${d + 4}، الدقي`,
+      specialty: spec.specialty, clinicName: spec.clinic, clinicAddress: `شارع ${d + 4}، الدقي`,
       latitude: money((30.0381 + d * 0.004).toFixed(6)), longitude: money((31.2122 + d * 0.004).toFixed(6)),
       phone: spec.phone, status: spec.status, isSimulated: true,
       approvedAt: spec.status === 'APPROVED' ? origin : null,
