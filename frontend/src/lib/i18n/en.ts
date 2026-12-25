@@ -271,6 +271,7 @@ export const en: Dictionary = {
   'auth.error.suspended': 'This account is suspended. Contact support.',
   'auth.error.pending': 'This account is still waiting for approval.',
   'auth.error.generic': 'We could not sign you in just now. Try again in a moment.',
+  'fields.datePlaceholder': 'dd/mm/yyyy',
   'role.DELIVERY': 'Delivery',
   'nav.deliveries': 'Deliveries',
   'delivery.title': 'My deliveries',
