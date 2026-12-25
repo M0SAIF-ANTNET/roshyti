@@ -27,6 +27,11 @@ const GETS = [
 const FAQ = [
   ['landing.v2.faq1q', 'landing.v2.faq1a'],
   ['landing.v2.faq2q', 'landing.v2.faq2a'],
+  ['landing.v2.faq3q', 'landing.v2.faq3a'],
+  ['landing.v2.faq4q', 'landing.v2.faq4a'],
+  ['landing.v2.faq5q', 'landing.v2.faq5a'],
+  ['landing.v2.faq6q', 'landing.v2.faq6a'],
+  ['landing.v2.faq7q', 'landing.v2.faq7a'],
 ] as const;
 
 export default function LandingPage() {
