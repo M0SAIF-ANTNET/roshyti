@@ -15,7 +15,7 @@ import { appConfig, isProduction } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConfirmPasswordResetDto, RequestPasswordResetDto } from './dto/password-reset.dto';
 import { LoginDto } from './dto/login.dto';
-import { RegisterDoctorDto, RegisterPatientDto, RegisterPharmacyDto } from './dto/register.dto';
+import { RegisterCourierDto, RegisterDoctorDto, RegisterPatientDto, RegisterPharmacyDto } from './dto/register.dto';
 import { TokenService } from './token.service';
 
 const BCRYPT_ROUNDS = 10;
@@ -81,6 +81,49 @@ export class AuthService {
       actorUserId: user.id,
       actorRole: RoleName.PATIENT,
       action: 'auth.register.patient',
+      entityType: 'User',
+      entityId: user.id,
+      ...meta,
+    });
+
+    const pair = await this.tokens.issuePair({ id: user.id, email: user.email, role: user.role.name }, meta);
+    return this.toAuthResult(user, pair);
+  }
+
+  /** A courier account: role DELIVERY, active at once — the board then has work for it. */
+  async registerCourier(dto: RegisterCourierDto, meta: ClientMeta): Promise<AuthResult> {
+    const phone = normalizeEgyptianPhone(dto.phone);
+    const email = dto.email.toLowerCase().trim();
+
+    const existing = await this.prisma.user.findFirst({
+      where: { OR: [{ email }, { phone }] },
+      select: { email: true },
+    });
+    if (existing) {
+      throw new ConflictException(
+        existing.email === email ? 'An account with this email already exists' : 'An account with this phone already exists',
+      );
+    }
+
+    const role = await this.ensureRole(RoleName.DELIVERY);
+    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+
+    const user = await this.prisma.user.create({
+      data: {
+        email,
+        phone,
+        passwordHash,
+        fullName: dto.fullName.trim(),
+        status: UserStatus.ACTIVE,
+        roleId: role.id,
+      },
+      include: { role: true },
+    });
+
+    await this.audit.log({
+      actorUserId: user.id,
+      actorRole: RoleName.DELIVERY,
+      action: 'auth.register.courier',
       entityType: 'User',
       entityId: user.id,
       ...meta,

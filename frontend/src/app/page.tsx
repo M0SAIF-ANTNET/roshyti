@@ -138,7 +138,7 @@ export default function LandingPage() {
                 <h2 className="text-[15.5px] font-semibold text-foreground">{t('landing.v2.courierTitle')}</h2>
                 <p className="mt-1.5 text-[13.5px] leading-[1.8] text-muted-foreground">{t('landing.v2.courierLine')}</p>
                 <Link
-                  href="/login"
+                  href="/register/courier"
                   className="mt-4 inline-flex h-10 items-center gap-2 rounded-pill border border-[var(--c-line-strong)] px-4 text-[13px] font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
                 >
                   {t('landing.v2.courierCta')}

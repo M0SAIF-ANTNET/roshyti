@@ -9,7 +9,7 @@ import { AuthenticatedUser } from '../../common/types';
 import { AuthService } from './auth.service';
 import { LoginDto, RefreshTokenDto } from './dto/login.dto';
 import { ConfirmPasswordResetDto, RequestPasswordResetDto } from './dto/password-reset.dto';
-import { RegisterDoctorDto, RegisterPatientDto, RegisterPharmacyDto } from './dto/register.dto';
+import { RegisterCourierDto, RegisterDoctorDto, RegisterPatientDto, RegisterPharmacyDto } from './dto/register.dto';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -42,6 +42,15 @@ export class AuthController {
   })
   registerDoctor(@Body() dto: RegisterDoctorDto, @Req() req: Request) {
     return this.auth.registerDoctor(dto, clientMeta(req));
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('register/courier')
+  @ApiOperation({ summary: 'Register a courier account; it is active immediately and can take deliveries' })
+  @ApiResponse({ status: 201, description: 'Account created, tokens issued' })
+  registerCourier(@Body() dto: RegisterCourierDto, @Req() req: Request) {
+    return this.auth.registerCourier(dto, clientMeta(req));
   }
 
   @Public()

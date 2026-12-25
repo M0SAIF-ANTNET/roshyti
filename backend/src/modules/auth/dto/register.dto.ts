@@ -36,6 +36,9 @@ export class RegisterPatientDto {
   fullName!: string;
 }
 
+/** A courier signs up with the same four fields; only the role differs. */
+export class RegisterCourierDto extends RegisterPatientDto {}
+
 export class RegisterPharmacyDto extends RegisterPatientDto {
   @ApiProperty({ example: 'صيدلية النور' })
   @IsString()

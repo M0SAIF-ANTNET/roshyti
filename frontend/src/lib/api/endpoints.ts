@@ -84,6 +84,8 @@ export const authApi = {
     apiFetch<AuthResponse>('/auth/login', { method: 'POST', body: { identifier, password }, auth: false }),
   registerPatient: (input: RegisterPatientInput) =>
     apiFetch<AuthResponse>('/auth/register', { method: 'POST', body: input, auth: false }),
+  registerCourier: (input: RegisterPatientInput) =>
+    apiFetch<AuthResponse>('/auth/register/courier', { method: 'POST', body: input, auth: false }),
   registerPharmacy: (input: RegisterPharmacyInput) =>
     apiFetch<AuthResponse>('/auth/register/pharmacy', { method: 'POST', body: input, auth: false }),
   /** The account and its doctor profile start PENDING; login is refused until approval. */
