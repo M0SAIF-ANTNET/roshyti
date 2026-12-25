@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { Money } from '@/components/common/money';
 import { EmptyState, ErrorState, PageHeader } from '@/components/common/states';
-import { StatusBadge } from '@/components/common/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SkeletonList } from '@/components/ui/skeleton';
@@ -53,7 +52,7 @@ function TaskCard({
             <Money value={task.total} />
           </p>
         </div>
-        <StatusBadge kind="ORDER" status={task.orderStatus} />
+        <span className="text-[12px] text-muted-foreground">{task.pharmacy?.city ?? ''}</span>
       </div>
 
       <dl className="mt-4 grid gap-3 sm:grid-cols-2">
