@@ -7,6 +7,22 @@ import type { SeedRows } from './seed';
 import { MEDICINES, PHARMACIES } from './seed-specs';
 
 const PASSWORD = 'Roshyti@1234';
+/**
+ * The accounts the README hands out. They are the only ones that get the shared
+ * demo password; every other seeded person gets a random one so a fixture account
+ * can never be signed into with a published password.
+ */
+const DEMO_EMAILS = new Set([
+  'admin@roshyti.demo',
+  'patient@roshyti.demo',
+  'patient2@roshyti.demo',
+  'pharmacy@roshyti.demo',
+  ...Array.from({ length: 9 }, (_, i) => `pharmacy${i + 2}@roshyti.demo`),
+  'doctor@roshyti.demo',
+  'doctor-pending@roshyti.demo',
+  'doctor-rejected@roshyti.demo',
+  'delivery@roshyti.demo',
+]);
 const pad = (n: number, width = 4) => String(n).padStart(width, '0');
 const money = (value: string) => new Prisma.Decimal(value);
 export const TABLES = {
@@ -236,7 +252,7 @@ export async function loadDataset(prisma: PrismaClient, rows: SeedRows) {
       }
     };
     await put(rows.roles, (data) => tx.role.createMany({ data }));
-    await put(rows.users.map((u) => ({ ...u, passwordHash: u.id! < bounds('users')[0] ? demoHash : fixtureHash })), (data) => tx.user.createMany({ data }));
+    await put(rows.users.map((u) => ({ ...u, passwordHash: DEMO_EMAILS.has(u.email) ? demoHash : fixtureHash })), (data) => tx.user.createMany({ data }));
     await put(rows.customer_profiles, (data) => tx.customerProfile.createMany({ data }));
     await put(rows.doctor_profiles, (data) => tx.doctorProfile.createMany({ data }));
     await put(rows.addresses.map((a) => existingDefault.has(aliases.get(a.customerProfileId) ?? a.customerProfileId) ? { ...a, isDefault: false } : a), (data) => tx.address.createMany({ data }));
@@ -264,4 +280,4 @@ export async function loadDataset(prisma: PrismaClient, rows: SeedRows) {
     await put(rows.prescription_ocr_extractions, (data) => tx.prescriptionOcrExtraction.createMany({ data }));
     await put(rows.audit_logs, (data) => tx.auditLog.createMany({ data }));
   }, { maxWait: 15_000, timeout: 55_000 });
-}
+  }
