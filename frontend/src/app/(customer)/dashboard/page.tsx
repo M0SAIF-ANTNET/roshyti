@@ -47,6 +47,7 @@ export default function DashboardPage() {
     <div className="space-y-8">
       <PageHeader
         eyebrow={t('nav.dashboard')}
+        titleClassName="title-2"
         title={`${t('dashboard.welcome')}${user ? `، ${user.fullName}` : ''}`}
         subtitle={t('dashboard.subtitle')}
         actions={
@@ -62,7 +63,7 @@ export default function DashboardPage() {
       {/* The fastest way to a plan is a medicine name, not a prescription form. */}
       <section
         aria-labelledby="order-otc"
-        className="rounded-lg border border-border bg-card p-5 sm:p-6"
+        className="rounded-lg bg-card p-5 shadow-sm sm:p-6"
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -99,7 +100,7 @@ export default function DashboardPage() {
         {search.isLoading && debounced.length >= 2 && <SkeletonList rows={2} className="mt-4" />}
 
         {!search.isLoading && results.length > 0 && (
-          <ul className="mt-4 divide-y divide-border border-t border-border">
+          <ul className="mt-4 space-y-1">
             {results.map((medicine) => (
               <li key={medicine.id} className="flex items-center gap-3 py-3">
                 <Link href={`/medicines/${medicine.id}`} className="min-w-0 flex-1 transition-colors hover:text-primary">
@@ -153,7 +154,7 @@ export default function DashboardPage() {
           </h2>
           <ul className="mt-3 space-y-3">
             {activeOrders.map((order) => (
-              <li key={order.id} className="rounded-lg border border-primary/25 bg-primary-soft/50 p-4 sm:p-5">
+              <li key={order.id} className="rounded-lg bg-primary-soft/60 p-4 shadow-sm ring-1 ring-primary/20 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 text-[13.5px] font-semibold">
@@ -181,7 +182,7 @@ export default function DashboardPage() {
       )}
 
       <section aria-labelledby="needs-action">
-        <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
+        <div className="flex items-end justify-between gap-4">
           <h2 id="needs-action" className="title-2">
             {t('dashboard.needsAction')}
           </h2>
@@ -204,11 +205,14 @@ export default function DashboardPage() {
         )}
 
         {actionable.length > 0 && (
-          <ul className="mt-1 divide-y divide-border">
+          <ul className="mt-3 space-y-2">
             {actionable.map((prescription) => {
               const empty = prescription.items.length === 0;
               return (
-                <li key={prescription.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                <li
+                  key={prescription.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card px-4 py-3.5 shadow-sm"
+                >
                   <Link href={`/prescriptions/${prescription.id}`} className="min-w-0 transition-colors hover:text-primary">
                     <span className="block truncate text-[13.5px] font-medium">
                       {prescription.doctorName || t('prescriptions.details')}
@@ -234,7 +238,7 @@ export default function DashboardPage() {
       </section>
 
       <section aria-labelledby="recent-orders">
-        <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
+        <div className="flex items-end justify-between gap-4">
           <h2 id="recent-orders" className="title-2">
             {t('dashboard.recentOrders')}
           </h2>
@@ -255,12 +259,12 @@ export default function DashboardPage() {
             />
           )}
           {recentOrders.length > 0 && (
-            <ul className="divide-y divide-border">
+            <ul className="mt-3 space-y-2">
               {recentOrders.map((order) => (
                 <li key={order.id}>
                   <Link
                     href={`/orders/${order.id}`}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3.5 transition-colors hover:text-primary"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card px-4 py-3.5 shadow-sm transition-shadow hover:shadow-md"
                   >
                     <span className="min-w-0">
                       <span className="block text-[13.5px] font-medium" dir="ltr">

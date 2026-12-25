@@ -27,7 +27,14 @@ export default function OrdersPage() {
     <div className="space-y-8">
       <PageHeader title={t('orders.title')} subtitle={t('orders.subtitle')} />
 
-      <div role="group" aria-label={t('orders.status')} className="flex flex-wrap gap-1.5">
+      {/* Thirteen statuses stacked into four rows was the loudest thing on the
+          screen. One strip, scrolled sideways, keeps every filter and stops the
+          list from starting below the fold. */}
+      <div
+        role="group"
+        aria-label={t('orders.status')}
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden"
+      >
         {filters.map((filter) => {
           const active = status === filter.value;
           return (
@@ -40,10 +47,10 @@ export default function OrdersPage() {
                 setPage(1);
               }}
               className={cn(
-                'rounded-pill border px-3 py-1.5 text-[12px] transition-colors duration-150',
+                'shrink-0 whitespace-nowrap rounded-pill px-3.5 py-2 text-[12.5px] transition-colors duration-150',
                 active
-                  ? 'border-primary bg-primary-soft font-medium text-primary'
-                  : 'border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground',
+                  ? 'bg-primary font-medium text-primary-foreground'
+                  : 'bg-card text-muted-foreground shadow-sm hover:text-foreground',
               )}
             >
               {filter.label}
@@ -65,12 +72,12 @@ export default function OrdersPage() {
 
       {query.data && query.data.data.length > 0 && (
         <>
-          <ul className="border-y border-border">
+          <ul className="space-y-2">
             {query.data.data.map((order) => (
-              <li key={order.id} className="border-b border-border last:border-b-0">
+              <li key={order.id}>
                 <Link
                   href={`/orders/${order.id}`}
-                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 py-5 transition-colors hover:bg-accent/40 sm:px-2"
+                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 rounded-lg bg-card px-4 py-4 shadow-sm transition-shadow hover:shadow-md"
                 >
                   <div className="min-w-0">
                     <p className="text-[14px] font-medium" dir="ltr">

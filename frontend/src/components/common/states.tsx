@@ -122,18 +122,21 @@ export function PageHeader({
   actions,
   eyebrow,
   className,
+  titleClassName = 'title-1',
 }: {
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
   eyebrow?: string;
   className?: string;
+  /** A greeting is not a page title; screens choose which one they need. */
+  titleClassName?: string;
 }) {
   return (
-    <header className={cn('flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between', className)}>
+    <header className={cn('flex flex-col gap-5 pb-2 sm:flex-row sm:items-end sm:justify-between', className)}>
       <div className="min-w-0 space-y-2">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className="title-1">{title}</h1>
+        <h1 className={titleClassName}>{title}</h1>
         {subtitle && <p className="max-w-[58ch] text-[13.5px] leading-relaxed text-muted-foreground">{subtitle}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
