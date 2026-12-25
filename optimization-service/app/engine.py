@@ -15,11 +15,15 @@ Model
                T >= estimatedMinutes[p] * y[p]           delivery = slowest leg
                T <= maxDeliveryMinutes
 
-Eligible pharmacies are filtered before the model is built: a pharmacy that is
-closed now, or whose estimated delivery time exceeds the customer's limit, is
-excluded with a recorded reason. Reserved stock is excluded upstream: the
-backend sends ``availableQuantity`` already net of active reservations, so the
-solver never has to reason about reservations.
+Eligible pharmacies are filtered before the model is built: a pharmacy whose
+estimated delivery time exceeds the customer's limit is excluded with a recorded
+reason. A pharmacy that is closed *right now* is not excluded: the backend's
+``estimatedDeliveryMinutes`` already includes the wait until it opens, so the
+time limit is the only thing that decides whether waiting is acceptable. Closing
+the door on every shut pharmacy made the whole catalogue unusable on a Friday
+morning or after 22:00, when no seeded pharmacy is open. Reserved stock is
+excluded upstream: the backend sends ``availableQuantity`` already net of active
+reservations, so the solver never has to reason about reservations.
 
 Three strategies are solved on the same model, each with a lexicographic
 objective:
@@ -125,16 +129,6 @@ def eligible_pharmacies(
             )
             continue
         seen.add(pharmacy.pharmacy_id)
-
-        if not pharmacy.open_now:
-            excluded.append(
-                ExcludedPharmacy(
-                    pharmacy_id=pharmacy.pharmacy_id,
-                    name=_label(pharmacy),
-                    reason="closed now",
-                )
-            )
-            continue
 
         if pharmacy.estimated_delivery_minutes > req.max_delivery_minutes:
             excluded.append(
@@ -452,13 +446,12 @@ def _infeasible_reason(
     if not eligible:
         if len(req.pharmacies) == 1:
             return (
-                "The only supplied pharmacy cannot serve this order right now: it is closed or "
-                f"cannot deliver within {req.max_delivery_minutes} min."
+                "The only supplied pharmacy cannot serve this order: it cannot deliver within "
+                f"{req.max_delivery_minutes} min."
             )
         return (
             f"None of the {_plural(len(req.pharmacies), 'supplied pharmacy', 'supplied pharmacies')} "
-            f"can serve this order right now: each is closed or cannot deliver within "
-            f"{req.max_delivery_minutes} min."
+            f"can serve this order: each cannot deliver within {req.max_delivery_minutes} min."
         )
     if missing:
         short = "; ".join(
