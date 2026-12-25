@@ -13,6 +13,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
 
 export class CreateInventoryDto {
   @ApiProperty({ format: 'uuid' })
@@ -46,7 +47,7 @@ export class CreateInventoryDto {
 
 export class UpdateInventoryDto extends PartialType(CreateInventoryDto) {}
 
-export class InventoryListQueryDto {
+export class InventoryListQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Filter by medicine name' })
   @IsOptional()
   @IsString()
