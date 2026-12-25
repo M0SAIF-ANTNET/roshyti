@@ -22,6 +22,21 @@ export default function MedicinesPage() {
   const [page, setPage] = useState(1);
   const basketCount = useBasketCount();
 
+  // The filter lives in ?q= so a refreshed or shared link keeps it. Reading it
+  // from the URL on mount and on back/forward keeps the box and the list in step
+  // without pulling in useSearchParams and its Suspense requirement.
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const q = new URLSearchParams(window.location.search).get('q') ?? '';
+      setTerm(q);
+      setDebounced(q.trim());
+      setPage(1);
+    };
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebounced(term.trim());
@@ -29,6 +44,13 @@ export default function MedicinesPage() {
     }, 300);
     return () => clearTimeout(timer);
   }, [term]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (debounced) url.searchParams.set('q', debounced);
+    else url.searchParams.delete('q');
+    if (url.search !== window.location.search) window.history.replaceState(null, '', url.toString());
+  }, [debounced]);
 
   const query = useMedicines({ q: debounced, page, limit: 12 });
   const Arrow = ArrowRight;
@@ -111,7 +133,7 @@ export default function MedicinesPage() {
                 <li key={medicine.id} className="flex items-center gap-3 py-4 sm:px-3">
                   <Link
                     href={`/medicines/${medicine.id}`}
-                    className="group grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1 transition-colors hover:text-primary sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto]"
+                    className="group grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1 transition-colors hover:text-primary sm:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-[15px] font-medium text-foreground">
@@ -121,8 +143,16 @@ export default function MedicinesPage() {
                       <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">{medicine.genericName}</p>
                     </div>
 
-                    <p className="hidden truncate text-[12.5px] text-muted-foreground sm:block">{medicine.packSize}</p>
-                    <p className="hidden truncate text-[12.5px] text-muted-foreground sm:block">{medicine.manufacturer}</p>
+                    <p className="hidden truncate text-[12.5px] text-muted-foreground sm:block" dir="ltr">
+                      {medicine.packSize}
+                    </p>
+                    <p
+                      className="hidden truncate text-[12.5px] text-muted-foreground sm:block"
+                      dir="ltr"
+                      title={medicine.manufacturer}
+                    >
+                      {medicine.manufacturer}
+                    </p>
 
                     <div className="flex items-center justify-end gap-3">
                       <Badge variant={medicine.requiresPrescription ? 'warning' : 'secondary'}>
