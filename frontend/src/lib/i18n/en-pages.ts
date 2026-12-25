@@ -369,6 +369,12 @@ export const enPages = {
   'form.INJECTION': 'Injection',
   'form.CREAM': 'Cream',
   'form.DROPS': 'Drops',
+  'form.SUSPENSION': 'Suspension',
+  'form.OINTMENT': 'Ointment',
+  'form.SUPPOSITORY': 'Suppository',
+  'form.INHALER': 'Inhaler',
+  'form.SPRAY': 'Spray',
+  'form.PATCH': 'Patch',
   'checkout.testNote': 'No money is charged right now, and the order is not marked paid by a real provider.',
   /* ---- production polish ---- */
   'error.title': 'This page ran into a problem',

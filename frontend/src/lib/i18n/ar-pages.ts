@@ -530,6 +530,12 @@ export const arPages = {
   'form.INJECTION': 'حقن',
   'form.CREAM': 'كريم',
   'form.DROPS': 'قطرة',
+  'form.SUSPENSION': 'معلق',
+  'form.OINTMENT': 'مرهم',
+  'form.SUPPOSITORY': 'لبوس',
+  'form.INHALER': 'بخّاخة',
+  'form.SPRAY': 'سبراي',
+  'form.PATCH': 'لاصق',
   'checkout.testNote': 'مفيش أي فلوس بتتخصم دلوقتي، والطلب مش هيتحسب مدفوع عند مزوّد دفع حقيقي.',
   /* ---- production polish ---- */
   'error.title': 'حصلت مشكلة في الصفحة دي',
