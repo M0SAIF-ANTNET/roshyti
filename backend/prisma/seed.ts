@@ -93,6 +93,9 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     // that fixture id, and the DOCTOR role is appended after it.
     { name: 'ADMIN', description: 'Platform administrator' },
     { name: 'DOCTOR', description: 'Verified doctor who can issue electronic prescriptions' },
+    // Appended after DOCTOR for the same reason: existing demo databases keep
+    // the fixture ids they already have.
+    { name: 'DELIVERY', description: 'Delivery courier who carries orders to the patient' },
   ].map((row, i) => ({ ...row, name: row.name as RoleName, id: id('roles', i), createdAt: origin }));
   const users: Prisma.UserCreateManyInput[] = [];
   const profiles: Prisma.CustomerProfileCreateManyInput[] = [];
@@ -122,6 +125,9 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     return user;
   };
   const admin = addUser(0, 2, 'admin@roshyti.demo', '+201000000001', 'مدير المنصة (تجريبي)');
+  // The courier demo account. No customer profile, no pharmacy: one account that
+  // opens the delivery list.
+  addUser(98, 4, 'delivery@roshyti.demo', '+201000000098', 'كابتن توصيل (تجريبي)');
   const participants = Array.from({ length: large ? 60 : 2 }, (_, p) => {
     const original = p < 2;
     const name = p === 0 ? 'منى عبد الرحمن' : p === 1 ? 'كريم فؤاد' : `${FIRST_NAMES[(p - 2) % FIRST_NAMES.length]} ${FAMILY_NAMES[(p * 7 + Math.floor(p / 30)) % FAMILY_NAMES.length]}`;
@@ -755,7 +761,7 @@ async function main() {
     }
   }
   console.log(JSON.stringify(summary, null, 2));
-  if (!config.dryRun) console.log('Existing demo logins: admin, patient, patient2, pharmacy, and pharmacy2 through pharmacy10 at @roshyti.demo.');
+  if (!config.dryRun) console.log('Existing demo logins: admin, patient, patient2, pharmacy, pharmacy2 through pharmacy10, doctor, and delivery at @roshyti.demo.');
 }
 
 if (require.main === module) {
