@@ -102,13 +102,13 @@ export default function OptimizationPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow={t('prescriptions.title')}
+        eyebrow={request.prescriptionId ? t('prescriptions.title') : t('nav.basket')}
         title={t('optimization.title')}
         subtitle={t('optimization.subtitle')}
         actions={
           request.prescriptionId ? (
             <Button variant="outline" size="sm" onClick={() => router.push(`/prescriptions/${request.prescriptionId}`)}>
-              {t('prescriptions.title')}
+              {request.prescriptionId ? t('prescriptions.title') : t('nav.basket')}
               <ArrowRight className="rtl:rotate-180" aria-hidden />
             </Button>
           ) : (
