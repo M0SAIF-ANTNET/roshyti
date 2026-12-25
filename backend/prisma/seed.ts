@@ -159,7 +159,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
   });
 
   const specimens = [...PHARMACIES, ...(large ? DISTRICTS.map(([district, city, lat, lng], i) => ({
-    key: `district-${i}`, name: `صيدلية روشيتي - ${district} (تجريبية)`, license: `SIM-EG-PH-${pad(11 + i)}`,
+    key: `district-${i}`, name: `صيدلية روشيتي - ${district}`, license: `SIM-EG-PH-${pad(11 + i)}`,
     phone: `+20100000${pad(111 + i)}`, addressLine: `${int(6, 180)} شارع فرعي - ${district}`,
     district, city, governorate: city, lat: lat + int(-2000, 2000) / 1_000_000, lng: lng + int(-2000, 2000) / 1_000_000,
     deliveryFee: String(int(1500, 6400)), radiusKm: int(4, 15), prepMinutes: int(10, 55),
