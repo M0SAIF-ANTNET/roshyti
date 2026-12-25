@@ -132,7 +132,7 @@ export default function BasketPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-20 lg:pb-0">
       <PageHeader
         eyebrow={t('basket.direct')}
         title={t('basket.title')}
@@ -330,13 +330,26 @@ export default function BasketPage() {
               </Labeled>
             </div>
 
-            <Button className="mt-5 w-full" size="lg" loading={create.isPending} onClick={() => void compare()}>
+            <Button className="mt-5 hidden w-full lg:flex" size="lg" loading={create.isPending} onClick={() => void compare()}>
               {t('basket.compare')}
             </Button>
             <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{t('basket.otcOnly')}</p>
           </div>
         </aside>
       </div>
+
+      {items.length > 0 && (
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden">
+          <div className="mx-auto flex max-w-[560px] items-center gap-3">
+            <p className="min-w-0 shrink-0 text-[12.5px] text-muted-foreground">
+              <span className="numeric font-medium text-foreground">{items.length}</span> {t('basket.items')}
+            </p>
+            <Button className="w-full" size="lg" loading={create.isPending} onClick={() => void compare()}>
+              {t('basket.compare')}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

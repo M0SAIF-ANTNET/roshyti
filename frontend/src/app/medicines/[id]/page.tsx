@@ -173,21 +173,24 @@ export default function MedicineDetailPage() {
             )}
 
             <section aria-labelledby="availability-heading">
-              <div className="flex items-end justify-between gap-4">
-                <h2 id="availability-heading" className="title-2">
-                  {t('medicines.availability')}
-                </h2>
-                <div className="flex flex-wrap items-center gap-3">
-                  {availability.data && (
-                    <p className="text-[12px] text-muted-foreground">
-                      <span className="numeric">{availability.data.offers.length}</span> {t('units.pharmacies')}
-                    </p>
-                  )}
-                  <Button type="button" variant="outline" size="sm" onClick={device.request} loading={device.status === 'asking'}>
-                    <LocateFixed />
-                    {t('addresses.useMyLocation')}
-                  </Button>
-                </div>
+              {/* The heading gets the row to itself; the count and the location
+                  button sit under it, so nothing has to wrap to stay readable. */}
+              <h2 id="availability-heading" className="title-2">
+                {t('medicines.availability')}
+              </h2>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                {availability.data ? (
+                  <p className="text-[13px] text-muted-foreground">
+                    <span className="numeric font-medium text-foreground">{availability.data.offers.length}</span>{' '}
+                    {t('units.pharmacies')}
+                  </p>
+                ) : (
+                  <span />
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={device.request} loading={device.status === 'asking'}>
+                  <LocateFixed />
+                  {t('addresses.useMyLocation')}
+                </Button>
               </div>
 
               {origin && (
