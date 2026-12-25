@@ -364,7 +364,7 @@ export const en: Dictionary = {
   'landing.v2.faq4q': 'How is a prescription handled?',
   'landing.v2.faq4a': 'You upload a photo and the pharmacy reviews it before preparing. A medicine that needs a prescription is not prepared until that review.',
   'landing.v2.faq5q': 'What payment methods are there?',
-  'landing.v2.faq5a': 'Card, wallet, manual transfer, or cash on delivery. A manual transfer is confirmed by the pharmacy before the order counts as paid.',
+  'landing.v2.faq5a': 'Cash on delivery. Manual transfer opens once a pharmacy sets a receiving number, and the pharmacy confirms the money arrived before the order counts as paid.',
   'landing.v2.faq6q': 'What if a medicine is out of stock or changed?',
   'landing.v2.faq6a': 'The pharmacy rejects the missing item before confirming, and your total updates. Any substitution is recorded on the order before it is prepared.',
   'landing.v2.faq7q': 'Can a pharmacy join?',

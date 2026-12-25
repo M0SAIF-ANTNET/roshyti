@@ -160,7 +160,13 @@ export default function CheckoutPage() {
 
             <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="mt-3 gap-2.5">
               {[
-                ...METHODS,
+                ...METHODS.filter(
+                  (method) =>
+                    method.value === 'CASH_ON_DELIVERY' ||
+                    (method.value === 'MOCK_CARD'
+                      ? Boolean(paymentConfig.data?.card)
+                      : Boolean(paymentConfig.data?.wallet)),
+                ),
                 ...(transfer?.enabled
                   ? ([{ value: 'MANUAL_TRANSFER', labelKey: 'checkout.transfer', hintKey: 'checkout.transferHint', icon: Banknote }] as const)
                   : []),

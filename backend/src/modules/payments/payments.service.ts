@@ -75,11 +75,11 @@ export class PaymentsService {
     return {
       provider: live ? 'paymob' : 'mock',
       testMode: this.testMode,
-      card: true,
-      wallet: true,
-      note: live
-        ? 'الدفع بيتم على صفحة Paymob الآمنة، ومفيش بيانات بطاقة بتوصل للمنصة.'
-        : 'وضع تجريبي: الدفع بيتسجل من غير أي خصم حقيقي لحد ما مفاتيح مزوّد الدفع تتضاف.',
+      // Card and wallet are only offered when a gateway is actually configured:
+      // an option that cannot take money is not an offer.
+      card: live,
+      wallet: live,
+      note: live ? 'الدفع بيتم على صفحة Paymob الآمنة، ومفيش بيانات بطاقة بتوصل للمنصة.' : '',
       transfer: await this.transferConfig(),
     };
   }
