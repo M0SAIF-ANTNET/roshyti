@@ -317,7 +317,7 @@ export const ar = {
   'delivery.login': 'دخول حساب الدليفري',
   'landing.hero.ctaSearch': 'ابحث عن دواء',
   'landing.hero.ctaPrescription': 'ابدأ من الروشتة',
-  'landing.v2.eyebrow': 'صيدلية أونلاين في مصر',
+  'landing.v2.eyebrow': 'خدمة طلب أدوية في مصر',
   'landing.v2.title': 'دواك كله في طلب واحد',
   'landing.v2.subtitle': 'اكتب اسم الدوا، ونجمع الكمية من مخزون الصيدليات، وتبني طلبك في خطوات واضحة.',
   'landing.v2.rx': 'عندك روشيتة؟ ابدأ منها',

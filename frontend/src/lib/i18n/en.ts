@@ -320,7 +320,7 @@ export const en: Dictionary = {
   'delivery.login': 'Delivery sign-in',
   'landing.hero.ctaSearch': 'Find a medicine',
   'landing.hero.ctaPrescription': 'Start from a prescription',
-  'landing.v2.eyebrow': 'An online pharmacy in Egypt',
+  'landing.v2.eyebrow': 'A medicine-ordering service in Egypt',
   'landing.v2.title': 'Everything you need, in one order',
   'landing.v2.subtitle': 'Type a medicine and we gather the quantity from pharmacy stock, then build your order in clear steps.',
   'landing.v2.rx': 'Have a prescription? Start there',

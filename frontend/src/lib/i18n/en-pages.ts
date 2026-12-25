@@ -417,7 +417,7 @@ export const enPages = {
   'medicines.orderFrom': 'Order',
   'portal.todayTitle': 'Waiting for you',
   'portal.pendingLine': '{count} order(s) waiting for your confirmation',
-  'portal.lowStockLine': '{count} item(s) running low',
+  'portal.lowStockLine': '{count} item(s) low in stock',
   'portal.reviewOrders': 'Review orders',
   'portal.reviewStock': 'Review stock',
 } as const;

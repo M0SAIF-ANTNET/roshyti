@@ -543,7 +543,7 @@ export const arPages = {
   'orders.reorder': 'اطلب نفس الطلب تاني',
   'orders.reordered': 'الأصناف اتضافت للسلة',
   'delivery.nextStop': 'مشوارك الجاي',
-  'delivery.nextStopHint': 'خلّص المهمة دي الأول، وبعدها ارجع للقائمة.',
+  'delivery.nextStopHint': 'خلّص التوصيلة دي الأول، وبعدها ارجع للقائمة.',
   'store.closedWarning': 'الصيدلية مقفولة دلوقتي. الطلب هيتسجل، والصيدلية هتأكده أول ما تفتح.',
   /* ---- manual transfer ---- */
   'orders.transfer': 'تحويل محفظة أو إنستاباي',
@@ -578,7 +578,7 @@ export const arPages = {
   'medicines.orderFrom': 'اطلب',
   'portal.todayTitle': 'محتاج منك دلوقتي',
   'portal.pendingLine': '{count} طلب مستني تأكيدك',
-  'portal.lowStockLine': '{count} صنف مخزونه قل',
+  'portal.lowStockLine': '{count} صنف بمخزون منخفض',
   'portal.reviewOrders': 'راجع الطلبات',
   'portal.reviewStock': 'راجع المخزون',
 } as const;

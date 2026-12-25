@@ -28,8 +28,9 @@ export default function LandingPage() {
       <main id="main" data-landing="v2">
         {/* ------------------------------------------------ the one screen that matters */}
         <section className="border-b border-border">
-          <div className="shell pb-12 pt-10 md:pb-20 md:pt-16">
-            <div className="mx-auto max-w-[44rem]">
+          <div className="shell pb-12 pt-10 md:pb-16 md:pt-16">
+            <div className="mx-auto grid max-w-[68rem] gap-10 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-center lg:gap-16">
+            <div className="max-w-[42rem]">
               <p className="text-[12px] font-medium text-primary">{t('landing.v2.eyebrow')}</p>
 
               <h1 className="mt-3 text-[2.1rem] font-semibold leading-[1.24] tracking-[-0.01em] text-foreground md:mt-4 md:text-[3.2rem] md:leading-[1.12]">
@@ -59,11 +60,30 @@ export default function LandingPage() {
                 )}
               </div>
             </div>
+
+            {/* On a desk the steps sit beside the hero instead of below it, so the
+                first screen is full without adding a word. */}
+            <div className="hidden lg:block">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                {t('landing.v2.stepsLabel')}
+              </p>
+              <ol className="mt-5 space-y-4">
+                {STEPS.map((key, index) => (
+                  <li key={key} className="flex items-start gap-3">
+                    <span className="numeric mt-0.5 grid size-6 shrink-0 place-items-center rounded-pill bg-primary text-[11.5px] font-semibold text-primary-foreground">
+                      {index + 1}
+                    </span>
+                    <span className="text-[14px] leading-[1.7] text-foreground">{t(key as DictKey)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            </div>
           </div>
         </section>
 
         {/* ------------------------------------------------ how it works, three lines */}
-        <section id="how" className="border-b border-border">
+        <section id="how" className="border-b border-border lg:hidden">
           <div className="shell py-12 md:py-16">
             <div className="mx-auto max-w-[64rem]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">

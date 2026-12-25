@@ -267,7 +267,14 @@ export default function InventoryPage() {
               </TableHeader>
               <TableBody>
                 {query.data.data.map((row) => (
-                  <TableRow key={row.id}>
+                  <TableRow
+                    key={row.id}
+                    className={cn(
+                      row.availableQuantity <= 0
+                        ? 'bg-destructive-soft/40'
+                        : row.quantity <= 5 && 'bg-warning-soft/50',
+                    )}
+                  >
                     <TableCell className="min-w-[7rem]">
                       <p className="text-sm font-medium leading-snug">{row.medicine.brandName}</p>
                       <p className="text-xs text-muted-foreground leading-snug">
