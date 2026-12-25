@@ -74,12 +74,6 @@ export default function LandingPage() {
                   </Link>
                 )}
               </div>
-
-              {/* Honest, quiet, and still on the first screen. */}
-              <p className="mt-6 flex items-start gap-2 text-[11.5px] leading-relaxed text-muted-foreground">
-                <span className="mt-[7px] size-1.5 shrink-0 rounded-pill bg-primary/70" aria-hidden />
-                {t('landing.v2.protoNote')}
-              </p>
             </div>
           </div>
         </section>
