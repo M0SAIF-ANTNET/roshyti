@@ -4,6 +4,7 @@ import { FileUp, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
+import { DateField } from '@/components/common/date-field';
 import { EmptyState, ErrorState, FieldError, Labeled, PageHeader } from '@/components/common/states';
 import { Money } from '@/components/common/money';
 import { Pagination } from '@/components/common/pagination';
@@ -186,7 +187,7 @@ export default function InventoryPage() {
                       <Input id="batch" dir="ltr" value={batch} onChange={(event) => setBatch(event.target.value)} />
                     </Labeled>
                     <Labeled label={t('portal.expires')} htmlFor="expires">
-                      <Input id="expires" type="date" dir="ltr" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} />
+                      <DateField id="expires" value={expiresAt} onChange={setExpiresAt} />
                     </Labeled>
                   </div>
                   <FieldError message={rowError ?? undefined} />
