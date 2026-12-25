@@ -456,7 +456,7 @@ export const arPages = {
   'nav.skip': 'تخطَّ إلى المحتوى',
   'medicines.results': 'نتيجة في الكتالوج',
   'optimization.bestFit': 'الأنسب',
-  'optimization.plansTitle': 'ثلاث خطط لنفس الروشتة',
+  'optimization.plansTitle': 'ثلاث خطط لنفس الطلب',
   'optimization.plansHint': 'نفس الأدوية، وثلاث مقايضات. الأرقام كلها من الخادم.',
   'notifications.read': 'مقروء',
   'settings.identity': 'بيانات الحساب',
