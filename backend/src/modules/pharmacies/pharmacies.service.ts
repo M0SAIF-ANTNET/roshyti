@@ -6,6 +6,7 @@ import { PharmacyContextService } from './pharmacy-context.service';
 import { OperatingHourDto, PharmacyListQueryDto, PharmacyStoreQueryDto, UpdatePharmacyDto } from './dto/pharmacy.dto';
 import { buildMeta, pageArgs } from '../../common/dto/pagination.dto';
 import { defaultOperatingHours, isOpenAt, minutesUntilOpen } from './operating-hours';
+import { brandNamesForTerm } from '../medicines/medicine-aliases';
 
 @Injectable()
 export class PharmaciesService {
@@ -116,6 +117,7 @@ export class PharmaciesService {
         { genericName: { contains: term, mode: 'insensitive' } },
         { activeIngredient: { contains: term, mode: 'insensitive' } },
         { manufacturer: { contains: term, mode: 'insensitive' } },
+        ...brandNamesForTerm(term).map((brand) => ({ brandName: { contains: brand, mode: 'insensitive' as const } })),
       ];
     }
 

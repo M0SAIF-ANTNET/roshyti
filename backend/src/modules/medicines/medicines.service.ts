@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildMeta, pageArgs } from '../../common/dto/pagination.dto';
 import { CreateMedicineDto, MedicineSearchQueryDto, UpdateMedicineDto } from './dto/medicine.dto';
+import { brandNamesForTerm } from './medicine-aliases';
 
 @Injectable()
 export class MedicinesService {
@@ -22,6 +23,9 @@ export class MedicinesService {
         { activeIngredient: { contains: term, mode: 'insensitive' } },
         { manufacturer: { contains: term, mode: 'insensitive' } },
         { identifiers: { some: { value: { contains: term } } } },
+        // A patient types "بنادول"; the catalogue holds "Panadol". The alias
+        // map only ever points at a brand that has its own row.
+        ...brandNamesForTerm(term).map((brand) => ({ brandName: { contains: brand, mode: 'insensitive' as const } })),
       ];
     }
 
