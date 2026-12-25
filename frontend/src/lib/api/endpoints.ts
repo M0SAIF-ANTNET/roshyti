@@ -1,3 +1,5 @@
+import { getAccessToken } from '@/lib/auth/token-store';
+import { resolveApiBase, toApiError } from './base';
 import { apiFetch } from './client';
 import type {
   Address,
@@ -317,6 +319,15 @@ export const ordersApi = {
   cancel: (id: string, reason?: string) => apiFetch<Order>(`/orders/${id}/cancel`, { method: 'POST', body: { reason } }),
   pay: (id: string) => apiFetch<{ paid: boolean; reference?: string; error?: string }>(`/orders/${id}/payment`, { method: 'POST' }),
   startPayment: (id: string) => apiFetch<PaymentStart>(`/orders/${id}/payment/start`, { method: 'POST' }),
+  /** Manual transfer: the patient attaches the screenshot of what they sent. */
+  uploadTransferProof: (id: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return apiFetch<{ ok: boolean; uploadedAt: string }>(`/orders/${id}/payment/proof`, {
+      method: 'POST',
+      formData: form,
+    });
+  },
 };
 
 /* --------------------------------------------------------------- payments */
@@ -324,6 +335,26 @@ export const ordersApi = {
 export const paymentsApi = {
   /** Which payment modes the platform offers right now: test or live. */
   config: () => apiFetch<PaymentsConfig>('/payments/config', { auth: false }),
+  /** The transfer screenshot as an authenticated blob URL. */
+  proof: async (paymentId: string) => {
+    const token = await getAccessToken();
+    const response = await fetch(`${resolveApiBase()}/payments/${paymentId}/proof`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      cache: 'no-store',
+    });
+    if (!response.ok) throw await toApiError(response);
+    return URL.createObjectURL(await response.blob());
+  },
+};
+
+export const pharmacyPaymentsApi = {
+  confirmTransfer: (orderId: string) =>
+    apiFetch<{ ok: boolean; status: string }>(`/pharmacy/orders/${orderId}/payment/confirm`, { method: 'POST' }),
+  rejectTransfer: (orderId: string, reason: string) =>
+    apiFetch<{ ok: boolean; status: string }>(`/pharmacy/orders/${orderId}/payment/reject`, {
+      method: 'POST',
+      body: { reason },
+    }),
 };
 
 /* --------------------------------------------------------------- inventory */
@@ -368,7 +399,15 @@ export const pharmacyPortalApi = {
 
 /* ------------------------------------------------------------------ admin */
 
+export interface PlatformConfigView {
+  effective: Record<string, number>;
+  stored: { key: string; value: unknown; description: string | null }[];
+}
+
 export const adminApi = {
+  config: () => apiFetch<PlatformConfigView>('/admin/config'),
+  setConfig: (input: { key: string; value: unknown; description?: string }) =>
+    apiFetch<{ key: string; value: unknown }>('/admin/config', { method: 'PUT', body: input }),
   analytics: () => apiFetch<AdminAnalytics>('/admin/analytics'),
   users: (params: { page?: number; limit?: number; role?: string; status?: UserStatus | ''; q?: string }) =>
     apiFetch<Paginated<AdminUser>>('/admin/users', { query: { ...params } }),

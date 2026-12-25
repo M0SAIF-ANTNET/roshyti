@@ -21,7 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/lib/api/base';
 import type { OrderStatus } from '@/lib/api/types';
-import { usePortalOrder, usePortalOrderActions } from '@/lib/queries';
+import { usePharmacyTransfer, usePortalOrder, usePortalOrderActions, useProofUrl } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/format/date';
 import { formatEgyptianPhone } from '@/lib/format/phone';
@@ -35,6 +35,7 @@ export default function PortalOrderDetailPage() {
   const router = useRouter();
   const query = usePortalOrder(id);
   const actions = usePortalOrderActions(id);
+  const transferActions = usePharmacyTransfer(id);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [nextStatus, setNextStatus] = useState<string>('PROCESSING');
@@ -216,6 +217,10 @@ export default function PortalOrderDetailPage() {
             )}
           </section>
 
+          {order.paymentMethod === 'MANUAL_TRANSFER' && (
+            <TransferReview order={order} confirm={transferActions.confirm} reject={transferActions.reject} />
+          )}
+
           <section className="space-y-3 rounded-lg border border-border bg-card p-5">
             <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.advance')}</h2>
             {canConfirm && (
@@ -314,5 +319,100 @@ export default function PortalOrderDetailPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/**
+ * The pharmacy's side of a manual transfer: the screenshot the patient sent, and
+ * the two answers that matter. Only a confirm here turns the money into received.
+ */
+function TransferReview({
+  order,
+  confirm,
+  reject,
+}: {
+  order: { payments: { id: string; status: string; amount: string; failureReason: string | null }[] };
+  confirm: { isPending: boolean; mutateAsync: () => Promise<unknown> };
+  reject: { isPending: boolean; mutateAsync: (reason: string) => Promise<unknown> };
+}) {
+  const { t } = useI18n();
+  const payment = order.payments[0];
+  const proofUrl = useProofUrl(payment?.id);
+  const [reasonOpen, setReasonOpen] = useState(false);
+  const [reason, setReason] = useState('');
+
+  const paid = payment?.status === 'PAID';
+
+  return (
+    <section className="space-y-3 rounded-lg border-2 border-warning/35 bg-warning-soft/30 p-5">
+      <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.transferTitle')}</h2>
+      <p className="text-[11.5px] leading-relaxed text-muted-foreground">{t('portal.transferHint')}</p>
+
+      {proofUrl.isLoading && <Skeleton className="h-40 w-full" />}
+      {proofUrl.data && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={proofUrl.data}
+          alt={t('orders.proofLabel')}
+          className="max-h-80 w-full rounded-md border border-border object-contain"
+        />
+      )}
+      {proofUrl.isError && <p className="text-[12px] text-muted-foreground">{t('orders.transferNeedProof')}</p>}
+
+      <p className="text-[13px] font-medium">
+        {paid ? t('orders.transferConfirmed') : t('orders.transferPending')} · <Money value={payment?.amount} />
+      </p>
+
+      {!paid && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            loading={confirm.isPending}
+            onClick={async () => {
+              try {
+                await confirm.mutateAsync();
+                toast.success(t('portal.transferConfirmedToast'));
+              } catch (error) {
+                toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
+              }
+            }}
+          >
+            {t('portal.transferConfirm')}
+          </Button>
+          <Dialog open={reasonOpen} onOpenChange={setReasonOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">{t('portal.transferReject')}</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t('portal.transferReject')}</DialogTitle>
+              </DialogHeader>
+              <Labeled label={t('portal.transferReasonPrompt')} htmlFor="transfer-reason">
+                <Textarea id="transfer-reason" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} />
+              </Labeled>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setReasonOpen(false)}>
+                  {t('actions.cancel')}
+                </Button>
+                <Button
+                  loading={reject.isPending}
+                  onClick={async () => {
+                    try {
+                      await reject.mutateAsync(reason.trim());
+                      toast.success(t('portal.transferRejectedToast'));
+                      setReasonOpen(false);
+                      setReason('');
+                    } catch (error) {
+                      toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
+                    }
+                  }}
+                >
+                  {t('actions.confirm')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
+    </section>
   );
 }

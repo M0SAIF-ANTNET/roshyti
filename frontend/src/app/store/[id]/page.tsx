@@ -19,7 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/lib/api/base';
 import type { StoreCatalogueRow } from '@/lib/api/types';
 import { useAuth } from '@/lib/auth/auth-context';
-import { useAddresses, usePharmacyStore, useStoreOrder } from '@/lib/queries';
+import { useAddresses, usePaymentsConfig, usePharmacyStore, useStoreOrder } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { formatMoney } from '@/lib/format/money';
 
@@ -59,6 +59,8 @@ export default function PharmacyStorePage() {
   const store = usePharmacyStore(pharmacyId, { q: debounced, page, limit: 20 });
   const addresses = useAddresses({ enabled: signedIn });
   const placeOrder = useStoreOrder();
+  const paymentConfig = usePaymentsConfig();
+  const transfer = paymentConfig.data?.transfer;
 
   // Rows the patient has already seen stay cached so the cart keeps its labels
   // when a search narrows the visible list.
@@ -457,7 +459,12 @@ export default function PharmacyStorePage() {
             <section>
               <p className="micro-label">{t('checkout.payment')}</p>
               <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="mt-2 gap-2">
-                {PAYMENT_METHODS.map((method) => (
+                {[
+                  ...PAYMENT_METHODS,
+                  ...(transfer?.enabled
+                    ? ([{ value: 'MANUAL_TRANSFER', labelKey: 'checkout.transfer', hintKey: 'checkout.transferHint' }] as const)
+                    : []),
+                ].map((method) => (
                   <label
                     key={method.value}
                     htmlFor={`store-${method.value}`}
@@ -471,6 +478,24 @@ export default function PharmacyStorePage() {
                   </label>
                 ))}
               </RadioGroup>
+
+              {paymentMethod === 'MANUAL_TRANSFER' && transfer?.enabled && (
+                <div className="mt-2 rounded-md border border-border bg-muted/30 p-3">
+                  <p className="text-[11.5px] text-muted-foreground">{t('orders.transferTo')}</p>
+                  <p className="mt-1 flex flex-wrap gap-2">
+                    {transfer.numbers.map((number) => (
+                      <span key={number} className="numeric rounded-md border border-border bg-card px-2.5 py-1 text-[12.5px]" dir="ltr">
+                        {number}
+                      </span>
+                    ))}
+                  </p>
+                  {transfer.name && (
+                    <p className="mt-1.5 text-[11.5px] text-muted-foreground">
+                      {t('orders.transferName')}: {transfer.name}
+                    </p>
+                  )}
+                </div>
+              )}
             </section>
 
             <Labeled label={t('checkout.notes')} htmlFor="store-notes">

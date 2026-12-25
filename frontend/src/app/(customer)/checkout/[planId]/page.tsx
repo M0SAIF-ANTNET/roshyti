@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/lib/api/base';
-import { useAddresses, useCreateOrder, usePlan } from '@/lib/queries';
+import { useAddresses, useCreateOrder, usePaymentsConfig, usePlan } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { isZeroMoney } from '@/lib/format/money';
 
@@ -31,6 +31,8 @@ export default function CheckoutPage() {
   const plan = usePlan(planId);
   const addresses = useAddresses();
   const createOrder = useCreateOrder();
+  const paymentConfig = usePaymentsConfig();
+  const transfer = paymentConfig.data?.transfer;
   const [addressId, setAddressId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<string>('CASH_ON_DELIVERY');
   const [notes, setNotes] = useState('');
@@ -145,7 +147,12 @@ export default function CheckoutPage() {
             </h2>
 
             <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="mt-3 gap-2.5">
-              {METHODS.map((method) => (
+              {[
+                ...METHODS,
+                ...(transfer?.enabled
+                  ? ([{ value: 'MANUAL_TRANSFER', labelKey: 'checkout.transfer', hintKey: 'checkout.transferHint', icon: Banknote }] as const)
+                  : []),
+              ].map((method) => (
                 <label
                   key={method.value}
                   htmlFor={method.value}
@@ -163,7 +170,25 @@ export default function CheckoutPage() {
               ))}
             </RadioGroup>
 
-            {paymentMethod !== 'CASH_ON_DELIVERY' && (
+            {paymentMethod === 'MANUAL_TRANSFER' && transfer?.enabled && (
+              <div className="mt-3 rounded-md border border-border bg-muted/30 p-3">
+                <p className="text-[11.5px] text-muted-foreground">{t('orders.transferTo')}</p>
+                <p className="mt-1 flex flex-wrap gap-2">
+                  {transfer.numbers.map((number) => (
+                    <span key={number} className="numeric rounded-md border border-border bg-card px-2.5 py-1 text-[12.5px]" dir="ltr">
+                      {number}
+                    </span>
+                  ))}
+                </p>
+                {transfer.name && (
+                  <p className="mt-1.5 text-[11.5px] text-muted-foreground">
+                    {t('orders.transferName')}: {transfer.name}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {(paymentMethod === 'MOCK_CARD' || paymentMethod === 'MOCK_WALLET') && (
               <p className="mt-3 rounded-md border border-warning/35 bg-warning-soft/60 px-3 py-2 text-[11.5px] leading-relaxed text-foreground/80">
                 <span className="font-medium">{t('checkout.testBadge')}</span> · {t('checkout.testNote')}
               </p>

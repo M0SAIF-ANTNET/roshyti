@@ -12,6 +12,7 @@ import {
   optimizationApi,
   ordersApi,
   paymentsApi,
+  pharmacyPaymentsApi,
   pharmaciesApi,
   pharmacyPortalApi,
   prescriptionsApi,
@@ -213,6 +214,37 @@ export function useAddresses(options: { enabled?: boolean } = {}) {
     queryFn: () => customersApi.addresses(),
     enabled: options.enabled ?? true,
   });
+}
+
+/** Uploads the transfer screenshot; the order stays unpaid until the pharmacy confirms. */
+export function useTransferProof(orderId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (file: File) => ordersApi.uploadTransferProof(orderId, file),
+    onSuccess: () => invalidate([qk.order(orderId), ['orders']]),
+  });
+}
+
+/** An authenticated image URL for a transfer screenshot, revoked on unmount. */
+export function useProofUrl(paymentId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['payment', 'proof', paymentId],
+    queryFn: () => paymentsApi.proof(paymentId as string),
+    enabled: Boolean(paymentId),
+    staleTime: 60_000,
+  });
+}
+
+/** Pharmacy side of a manual transfer: confirm the money arrived, or say it did not. */
+export function usePharmacyTransfer(orderId: string) {
+  const invalidate = useInvalidate();
+  const refresh = () => invalidate([qk.portalOrder(orderId), ['portal', 'orders']]);
+  const confirm = useMutation({ mutationFn: () => pharmacyPaymentsApi.confirmTransfer(orderId), onSuccess: refresh });
+  const reject = useMutation({
+    mutationFn: (reason: string) => pharmacyPaymentsApi.rejectTransfer(orderId, reason),
+    onSuccess: refresh,
+  });
+  return { confirm, reject };
 }
 
 /** Test or live: decides whether a payment line says "test mode" to the patient. */
@@ -474,6 +506,19 @@ export function useAdminAudit(params: { page?: number; entityType?: string; acti
     queryKey: qk.adminAudit(params),
     queryFn: () => adminApi.auditLogs({ ...params, limit: 20 }),
     placeholderData: (previous) => previous,
+  });
+}
+
+/** Platform settings an admin can change without a deploy. */
+export function useAdminConfig() {
+  return useQuery({ queryKey: ['admin', 'config'], queryFn: () => adminApi.config() });
+}
+
+export function useAdminSetConfig() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: { key: string; value: unknown; description?: string }) => adminApi.setConfig(input),
+    onSuccess: () => invalidate([['admin'], qk.paymentsConfig]),
   });
 }
 

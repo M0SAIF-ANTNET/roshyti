@@ -27,7 +27,7 @@ export type OrderStatus =
   | 'PARTIALLY_FULFILLED';
 export type AllocationStatus = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'REJECTED' | 'READY' | 'FULFILLED' | 'CANCELLED';
 export type FulfillmentMethod = 'PICKUP' | 'DELIVERY';
-export type PaymentMethod = 'CASH_ON_DELIVERY' | 'MOCK_CARD' | 'MOCK_WALLET';
+export type PaymentMethod = 'CASH_ON_DELIVERY' | 'MOCK_CARD' | 'MOCK_WALLET' | 'MANUAL_TRANSFER';
 export type PaymentStatus = 'PENDING' | 'AUTHORIZED' | 'PAID' | 'FAILED' | 'REFUNDED';
 export type OptimizationPriority = 'LOWEST_COST' | 'FASTEST' | 'MINIMUM_PHARMACIES' | 'BALANCED';
 export type OptimizationStatus = 'PENDING' | 'SUCCEEDED' | 'INFEASIBLE' | 'FAILED';
@@ -909,6 +909,7 @@ export interface PaymentsConfig {
   card: boolean;
   wallet: boolean;
   note: string;
+  transfer: { enabled: boolean; numbers: string[]; name: string };
 }
 
 export interface PaymentStart {

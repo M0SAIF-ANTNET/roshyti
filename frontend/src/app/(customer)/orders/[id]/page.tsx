@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { CreditCard, MapPin, RotateCcw, Store } from 'lucide-react';
+import { Copy, CreditCard, MapPin, RotateCcw, Store, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { ErrorState, PageHeader } from '@/components/common/states';
@@ -13,8 +13,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api/base';
+import type { Order } from '@/lib/api/types';
 import { addToBasket } from '@/lib/basket';
-import { useOrder, useOrderActions, usePaymentsConfig } from '@/lib/queries';
+import { useOrder, useOrderActions, usePaymentsConfig, useProofUrl, useTransferProof } from '@/lib/queries';
 import { ordersApi } from '@/lib/api/endpoints';
 import { useI18n } from '@/lib/i18n';
 import { translateOrderNote } from '@/lib/format/order-note';
@@ -54,7 +55,9 @@ export default function OrderDetailPage() {
   const payable = order.paymentMethod !== 'CASH_ON_DELIVERY' && payment?.status !== 'PAID';
   const cancellable = !['CANCELLED', 'COMPLETED', 'PARTIALLY_FULFILLED'].includes(order.status);
   const reorderable = !cancellable && order.items.length > 0;
-  const testPayment = Boolean(payments.data?.testMode) && order.paymentMethod !== 'CASH_ON_DELIVERY';
+  const testPayment =
+    Boolean(payments.data?.testMode) &&
+    (order.paymentMethod === 'MOCK_CARD' || order.paymentMethod === 'MOCK_WALLET');
 
   /**
    * One button, two worlds: with a live gateway the patient is sent to its own
@@ -281,7 +284,13 @@ export default function OrderDetailPage() {
             <h2 className="title-3">{t('orders.payment')}</h2>
             <div className="mt-3 flex items-center justify-between gap-2 text-[12.5px]">
               <span className="text-muted-foreground">
-                {order.paymentMethod === 'CASH_ON_DELIVERY' ? t('orders.cod') : order.paymentMethod === 'MOCK_CARD' ? t('orders.card') : t('orders.wallet')}
+                {order.paymentMethod === 'CASH_ON_DELIVERY'
+                  ? t('orders.cod')
+                  : order.paymentMethod === 'MANUAL_TRANSFER'
+                    ? t('orders.transfer')
+                    : order.paymentMethod === 'MOCK_CARD'
+                      ? t('orders.card')
+                      : t('orders.wallet')}
               </span>
               {payment && <StatusBadge kind="PAYMENT" status={payment.status} />}
             </div>
@@ -290,6 +299,8 @@ export default function OrderDetailPage() {
                 {payment.providerReference}
               </p>
             )}
+            {order.paymentMethod === 'MANUAL_TRANSFER' && <TransferPanel order={order} />}
+
             {testPayment && (
               <p className="mt-3 rounded-md border border-warning/35 bg-warning-soft/60 px-3 py-2 text-[11.5px] leading-relaxed text-foreground/80">
                 {locale === 'ar' && payments.data?.note ? (
@@ -337,6 +348,108 @@ export default function OrderDetailPage() {
           </section>
         </aside>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Manual transfer: the patient needs the destination, a way to send the proof,
+ * and an honest state. Nothing here says paid until the pharmacy says so.
+ */
+function TransferPanel({ order }: { order: Order }) {
+  const { t } = useI18n();
+  const config = usePaymentsConfig();
+  const payment = order.payments[0];
+  const upload = useTransferProof(order.id);
+  const proofUrl = useProofUrl(payment?.id);
+
+  const state = payment?.status === 'PAID' ? 'confirmed' : payment?.status === 'FAILED' ? 'rejected' : 'pending';
+
+  const copy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(t('orders.copied'));
+    } catch {
+      toast.error(t('errors.unknown'));
+    }
+  };
+
+  return (
+    <div className="mt-3 space-y-2.5 rounded-md border border-border bg-muted/30 p-3">
+      <p className="text-[12px] font-medium">{t('orders.transferTo')}</p>
+      <div className="flex flex-wrap gap-2">
+        {(config.data?.transfer.numbers ?? []).map((number) => (
+          <button
+            key={number}
+            type="button"
+            onClick={() => void copy(number)}
+            className="numeric inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-[12.5px] transition-colors hover:border-foreground/30"
+            dir="ltr"
+          >
+            {number}
+            <Copy className="size-3 text-muted-foreground" aria-hidden />
+          </button>
+        ))}
+        {!config.data?.transfer.enabled && (
+          <span className="text-[11.5px] text-muted-foreground">{t('orders.transferNoNumber')}</span>
+        )}
+      </div>
+      {config.data?.transfer.name && (
+        <p className="text-[11.5px] text-muted-foreground">
+          {t('orders.transferName')}: {config.data.transfer.name}
+        </p>
+      )}
+
+      <p
+        className={
+          state === 'confirmed'
+            ? 'text-[12.5px] font-medium text-success'
+            : state === 'rejected'
+              ? 'text-[12.5px] font-medium text-destructive'
+              : 'text-[12.5px] font-medium text-warning'
+        }
+        role="status"
+      >
+        {state === 'confirmed'
+          ? t('orders.transferConfirmed')
+          : state === 'rejected'
+            ? `${t('orders.transferRejected')}${payment?.failureReason ? ` · ${payment.failureReason}` : ''}`
+            : t('orders.transferPending')}
+      </p>
+
+      {state !== 'confirmed' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-pill border border-input px-3 py-1.5 text-[12.5px] transition-colors hover:border-foreground/35">
+            <Upload className="size-3.5" aria-hidden />
+            {upload.isPending ? t('actions.uploading') : t('orders.transferUpload')}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                upload.mutate(file, {
+                  onSuccess: () => toast.success(t('orders.transferUploaded')),
+                  onError: (error) =>
+                    toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown')),
+                });
+                event.target.value = '';
+              }}
+            />
+          </label>
+          <span className="text-[11.5px] text-muted-foreground">{t('orders.transferNeedProof')}</span>
+        </div>
+      )}
+
+      {proofUrl.data && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={proofUrl.data}
+          alt={t('orders.proofLabel')}
+          className="mt-1 max-h-56 w-auto rounded-md border border-border object-contain"
+        />
+      )}
     </div>
   );
 }

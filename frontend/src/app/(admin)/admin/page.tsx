@@ -1,10 +1,15 @@
 'use client';
 
-import { ErrorState, PageHeader } from '@/components/common/states';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { ErrorState, Labeled, PageHeader } from '@/components/common/states';
 import { Money } from '@/components/common/money';
 import { StatusBadge } from '@/components/common/status-badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAdminAnalytics } from '@/lib/queries';
+import { ApiError } from '@/lib/api/base';
+import { useAdminAnalytics, useAdminConfig, useAdminSetConfig } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { formatDate } from '@/lib/format/date';
 import { cn } from '@/lib/utils';
@@ -166,6 +171,71 @@ export default function AdminAnalyticsPage() {
           </>
         )}
       </section>
+
+      <TransferSettings />
     </div>
+  );
+}
+
+/**
+ * The wallet / InstaPay destination lives here, not in code: he has not picked a
+ * number yet and may want several. With no number saved the method stays hidden
+ * for patients, because an empty destination is not an offer.
+ */
+function TransferSettings() {
+  const { t } = useI18n();
+  const config = useAdminConfig();
+  const save = useAdminSetConfig();
+
+  const stored = config.data?.stored ?? [];
+  const savedNumbers = String(stored.find((row) => row.key === 'transferNumbers')?.value ?? '');
+  const savedName = String(stored.find((row) => row.key === 'transferName')?.value ?? '');
+
+  const [numbers, setNumbers] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(null);
+
+  const numberValue = numbers ?? savedNumbers;
+  const nameValue = name ?? savedName;
+
+  const persist = async () => {
+    try {
+      await save.mutateAsync({
+        key: 'transferNumbers',
+        value: numberValue.trim(),
+        description: 'أرقام محفظة/إنستاباي اللي المرضى يحولوا عليها، مفصولة بفاصلة',
+      });
+      await save.mutateAsync({
+        key: 'transferName',
+        value: nameValue.trim(),
+        description: 'اسم المستلم اللي يظهر للمريض مع رقم التحويل',
+      });
+      toast.success(t('admin.saved'));
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
+    }
+  };
+
+  return (
+    <section className="rounded-lg border border-border bg-card p-5">
+      <h2 className="title-3">{t('admin.transferTitle')}</h2>
+      <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{t('admin.transferHint')}</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Labeled label={t('admin.transferNumbers')} htmlFor="transfer-numbers">
+          <Input
+            id="transfer-numbers"
+            dir="ltr"
+            value={numberValue}
+            onChange={(event) => setNumbers(event.target.value)}
+            placeholder="01000000000, 01100000000"
+          />
+        </Labeled>
+        <Labeled label={t('admin.transferName')} htmlFor="transfer-name">
+          <Input id="transfer-name" value={nameValue} onChange={(event) => setName(event.target.value)} />
+        </Labeled>
+      </div>
+      <Button className="mt-4" loading={save.isPending} onClick={() => void persist()}>
+        {t('actions.save')}
+      </Button>
+    </section>
   );
 }
