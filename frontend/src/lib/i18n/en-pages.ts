@@ -295,7 +295,7 @@ export const enPages = {
   'nav.skip': 'Skip to content',
   'medicines.results': 'results in the catalogue',
   'optimization.bestFit': 'Recommended',
-  'optimization.plansTitle': 'Three plans for the same prescription',
+  'optimization.plansTitle': 'Three plans for the same order',
   'optimization.plansHint': 'Same medicines, three trade-offs. Every figure comes from the server.',
   'notifications.read': 'Read',
   'settings.identity': 'Account identity',
