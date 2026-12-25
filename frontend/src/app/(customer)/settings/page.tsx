@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import { DateField } from '@/components/common/date-field';
 import { Labeled, PageHeader } from '@/components/common/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,7 +72,7 @@ export default function SettingsPage() {
                 <Input id="fullName" autoComplete="name" {...form.register('fullName')} />
               </Labeled>
               <Labeled label={t('settings.dateOfBirth')} htmlFor="dateOfBirth">
-                <Input id="dateOfBirth" type="date" dir="ltr" {...form.register('dateOfBirth')} />
+                <DateField id="dateOfBirth" value={form.watch('dateOfBirth')} onChange={(iso) => form.setValue('dateOfBirth', iso, { shouldDirty: true })} />
               </Labeled>
               <div className="space-y-1.5">
                 <label className="block text-[13px] font-medium" htmlFor="gender">
