@@ -1,8 +1,8 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MapPin, Plus, Star, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { MapPin, Plus, Star, Trash2, LocateFixed } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
@@ -18,6 +18,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useDeviceLocation } from '@/lib/geo';
+import { useAuth } from '@/lib/auth/auth-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SkeletonList } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api/base';
@@ -52,6 +54,16 @@ export default function AddressesPage() {
   const [open, setOpen] = useState(false);
 
   const form = useForm<AddressFormInput>({ resolver: zodResolver(addressSchema), defaultValues: EMPTY });
+  const { user } = useAuth();
+  const location = useDeviceLocation();
+
+  // The device fix lands after the tap, so it is applied here rather than in the
+  // click handler, where the form values are not ready yet.
+  useEffect(() => {
+    if (!location.coords) return;
+    form.setValue('latitude', location.coords.lat, { shouldValidate: true });
+    form.setValue('longitude', location.coords.lng, { shouldValidate: true });
+  }, [location.coords, form]);
 
   const message = (key?: string) => {
     if (!key) return undefined;
@@ -77,8 +89,9 @@ export default function AddressesPage() {
             longitude: Number(address.longitude),
             isDefault: address.isDefault,
           }
-        : EMPTY,
+        : { ...EMPTY, recipientName: user?.fullName ?? '' },
     );
+    location.reset();
     setOpen(true);
   };
 
@@ -246,24 +259,59 @@ export default function AddressesPage() {
             </div>
 
             <div className="space-y-2">
-              <p className="text-sm font-medium">{t('addresses.pickOnMap')}</p>
-              <p className="text-xs text-muted-foreground">{t('addresses.mapHint')}</p>
-              <LeafletMap
-                height={240}
-                markers={[]}
-                selected={{ lat: latitude, lng: longitude }}
-                center={{ lat: latitude, lng: longitude }}
-                onPick={(lat, lng) => {
-                  form.setValue('latitude', lat, { shouldValidate: true });
-                  form.setValue('longitude', lng, { shouldValidate: true });
-                }}
-              />
-              <p className="numeric text-xs text-muted-foreground" dir="ltr">
-                {latitude.toFixed(4)}, {longitude.toFixed(4)}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={location.request}
+                  loading={location.status === 'asking'}
+                >
+                  <LocateFixed />
+                  {t('addresses.useMyLocation')}
+                </Button>
+                <p className="text-[11.5px] leading-relaxed text-muted-foreground">{t('addresses.locationWhy')}</p>
+              </div>
+
+              {location.status === 'ready' && (
+                <p className="rounded-md border border-primary/25 bg-primary-soft/60 px-3 py-2 text-[12px]">
+                  {t('addresses.locationSet')}
+                  {location.coords?.accuracy != null && (
+                    <span className="numeric ms-1 text-muted-foreground" dir="ltr">
+                      ±{Math.round(location.coords.accuracy)} m
+                    </span>
+                  )}
+                </p>
+              )}
+              {location.status === 'denied' && (
+                <p className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-[12px]">{t('addresses.locationBlocked')}</p>
+              )}
+              {(location.status === 'unavailable' || location.status === 'unsupported') && (
+                <p className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-[12px]">{t('addresses.locationUnavailable')}</p>
+              )}
+
+              <details className="rounded-md border border-border px-3 py-2">
+                <summary className="cursor-pointer text-[12.5px] text-muted-foreground">{t('addresses.pickOnMap')}</summary>
+                <p className="mt-2 text-[11.5px] text-muted-foreground">{t('addresses.mapHint')}</p>
+                <div className="mt-2">
+                  <LeafletMap
+                    height={200}
+                    markers={[]}
+                    selected={{ lat: latitude, lng: longitude }}
+                    center={{ lat: latitude, lng: longitude }}
+                    onPick={(lat, lng) => {
+                      form.setValue('latitude', lat, { shouldValidate: true });
+                      form.setValue('longitude', lng, { shouldValidate: true });
+                    }}
+                  />
+                </div>
+                <p className="numeric mt-2 text-xs text-muted-foreground" dir="ltr">
+                  {latitude.toFixed(4)}, {longitude.toFixed(4)}
+                </p>
+              </details>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-card px-6 py-3">
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                 {t('actions.cancel')}
               </Button>
