@@ -36,7 +36,7 @@ function TaskCard({
     : null;
 
   return (
-    <li className="rounded-lg border border-border bg-card p-4 sm:p-5">
+    <li className="rounded-lg bg-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-medium">
@@ -82,7 +82,7 @@ function TaskCard({
         </div>
       </dl>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {address && (
           <Button asChild variant="ghost" size="sm">
             <a href={`tel:${address.phone}`}>
@@ -156,7 +156,7 @@ function NextStop({
     : null;
 
   return (
-    <section aria-labelledby="next-stop-heading" className="rounded-lg border-2 border-primary/25 bg-primary-soft/30 p-4 sm:p-5">
+    <section aria-labelledby="next-stop-heading" className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-primary/20 sm:p-5">
       <p className="eyebrow">{t('delivery.nextStop')}</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <h2 id="next-stop-heading" className="numeric text-[17px] font-semibold" dir="ltr">
@@ -235,9 +235,10 @@ export default function DeliveryPage() {
   const nextTask = board.data?.assigned[0] ?? null;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <PageHeader
         eyebrow={t('nav.deliveries')}
+        titleClassName="title-2"
         title={t('delivery.title')}
         subtitle={t('delivery.subtitle')}
       />
@@ -261,7 +262,7 @@ export default function DeliveryPage() {
       {board.data && (
         <>
           <section aria-labelledby="assigned-heading">
-            <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
+            <div className="flex items-end justify-between gap-4">
               <h2 id="assigned-heading" className="title-2 flex items-center gap-2">
                 <Truck className="size-4 text-primary" aria-hidden />
                 {t('delivery.assigned')}
@@ -272,7 +273,7 @@ export default function DeliveryPage() {
               <EmptyState className="mt-4" title={t('delivery.emptyAssigned')} body={t('delivery.emptyAssignedHint')} />
             ) : (
               <ul className="mt-4 space-y-3">
-                {board.data.assigned.map((task) => (
+                {board.data.assigned.filter((task) => task.id !== nextTask?.id).map((task) => (
                   <TaskCard
                     key={task.id}
                     task={task}
@@ -290,7 +291,7 @@ export default function DeliveryPage() {
           </section>
 
           <section aria-labelledby="available-heading">
-            <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
+            <div className="flex items-end justify-between gap-4">
               <h2 id="available-heading" className="title-2">
                 {t('delivery.available')}
               </h2>
@@ -314,7 +315,7 @@ export default function DeliveryPage() {
 
           {board.data.delivered.length > 0 && (
             <section aria-labelledby="delivered-heading">
-              <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
+              <div className="flex items-end justify-between gap-4">
                 <h2 id="delivered-heading" className="title-2">
                   {t('delivery.deliveredSection')}
                 </h2>

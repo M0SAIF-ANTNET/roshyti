@@ -252,7 +252,7 @@ export default function InventoryPage() {
 
       {query.data && query.data.data.length > 0 && (
         <>
-          <div className="overflow-x-auto rounded-lg bg-card shadow-sm">
+          <div className="overflow-x-auto rounded-lg bg-card shadow-sm [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-4 sm:[&_th]:px-4">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -268,9 +268,9 @@ export default function InventoryPage() {
               <TableBody>
                 {query.data.data.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell>
-                      <p className="text-sm font-medium">{row.medicine.brandName}</p>
-                      <p className="text-xs text-muted-foreground">
+                    <TableCell className="min-w-[7rem]">
+                      <p className="text-sm font-medium leading-snug">{row.medicine.brandName}</p>
+                      <p className="text-xs text-muted-foreground leading-snug">
                         {row.medicine.genericName} · {row.medicine.strength}
                       </p>
                     </TableCell>

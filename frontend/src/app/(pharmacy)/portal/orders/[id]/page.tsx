@@ -60,16 +60,114 @@ export default function PortalOrderDetailPage() {
   /** The API refuses these until this pharmacy has recorded its check. */
   const gated: OrderStatus[] = ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED'];
 
+  /** The pharmacist's next move: first thing on a phone, in the side column on a desk. */
+  const advanceCard = (slot: string) => (
+      <section className="space-y-3 rounded-lg bg-card p-5 shadow-sm">
+        <h2 className="text-[13px] font-semibold">{t('portal.advance')}</h2>
+        {canConfirm && (
+          <Button
+            className="w-full"
+            loading={actions.confirm.isPending}
+            onClick={async () => {
+              try {
+                await actions.confirm.mutateAsync();
+                toast.success(t('portal.confirmed'));
+              } catch (error) {
+                toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
+              }
+            }}
+          >
+            {t('portal.confirm')}
+          </Button>
+        )}
+        <Labeled label={t('portal.newStatus')} htmlFor={`nextStatus-${slot}`}>
+          <Select value={nextStatus} onValueChange={setNextStatus}>
+            <SelectTrigger id={`nextStatus-${slot}`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {NEXT_STATUSES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t(`status.ORDER.${value}` as const)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Labeled>
+        <Button
+          variant="outline"
+          className="w-full"
+          loading={actions.updateStatus.isPending}
+          onClick={async () => {
+            if (prescriptionRequired && !prescriptionCheck && gated.includes(nextStatus as OrderStatus)) {
+              toast.error(t('portal.checkRequired'));
+              return;
+            }
+            try {
+              await actions.updateStatus.mutateAsync({ status: nextStatus as OrderStatus });
+              toast.success(t('portal.statusUpdated'));
+            } catch (error) {
+              toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
+            }
+          }}
+        >
+          {t('portal.advance')}
+        </Button>
+
+        {allocation.status !== 'REJECTED' && (
+          <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
+            <DialogTrigger asChild>
+              <Button variant="ghost" className="w-full text-destructive">
+                {t('portal.reject')}
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t('portal.reject')}</DialogTitle>
+              </DialogHeader>
+              <Labeled label={t('portal.rejectReason')} htmlFor={`reason-${slot}`} hint={t('portal.rejectHint')}>
+                <Textarea id={`reason-${slot}`} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} rows={3} />
+              </Labeled>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setRejectOpen(false)}>
+                  {t('actions.cancel')}
+                </Button>
+                <Button
+                  variant="destructive"
+                  loading={actions.reject.isPending}
+                  disabled={reason.trim().length < 3}
+                  onClick={async () => {
+                    try {
+                      await actions.reject.mutateAsync(reason.trim());
+                      toast.success(t('portal.rejected'));
+                      setRejectOpen(false);
+                    } catch (error) {
+                      toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
+                    }
+                  }}
+                >
+                  {t('portal.reject')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
+      </section>
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow={t('portal.allocation')}
+        titleClassName="title-2"
         title={order.orderNumber}
         subtitle={`${formatDateTime(order.placedAt, locale)} · ${t(`status.FULFILLMENT.${order.fulfillmentMethod}` as const)}`}
         actions={
           <>
             <StatusBadge kind="ALLOCATION" status={allocation.status} />
-            <StatusBadge kind="ORDER" status={order.status} />
+            {t(`status.ORDER.${order.status}` as const) !== t(`status.ALLOCATION.${allocation.status}` as const) && (
+              <StatusBadge kind="ORDER" status={order.status} />
+            )}
             <Button variant="ghost" onClick={() => router.push('/portal/orders')}>
               <ArrowLeft className="rtl:rotate-180" />
               {t('portal.orders')}
@@ -78,10 +176,12 @@ export default function PortalOrderDetailPage() {
         }
       />
 
+      <div className="lg:hidden">{advanceCard('phone')}</div>
+
       <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-5">
-          <section className="rounded-lg border border-border bg-card p-5">
-            <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.myItems')}</h2>
+          <section className="rounded-lg bg-card p-5 shadow-sm">
+            <h2 className="text-[13px] font-semibold">{t('portal.myItems')}</h2>
             <ul className="mt-3 divide-y divide-border">
               {myItems.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
@@ -102,8 +202,8 @@ export default function PortalOrderDetailPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-5">
-            <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('orders.timeline')}</h2>
+          <section className="rounded-lg bg-card p-5 shadow-sm">
+            <h2 className="text-[13px] font-semibold">{t('orders.timeline')}</h2>
             <ol className="mt-3.5 space-y-3 border-s border-border ps-4">
               {order.statusEvents.map((event) => (
                 <li key={event.id} className="relative flex flex-wrap items-center justify-between gap-2 text-[12.5px] before:absolute before:-start-[21px] before:top-1.5 before:size-1.5 before:rounded-full before:bg-border">
@@ -121,8 +221,8 @@ export default function PortalOrderDetailPage() {
         </div>
 
         <aside className="space-y-4">
-          <section className="space-y-3 rounded-lg border border-border bg-card p-5">
-            <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.patientContact')}</h2>
+          <section className="space-y-3 rounded-lg bg-card p-5 shadow-sm">
+            <h2 className="text-[13px] font-semibold">{t('portal.patientContact')}</h2>
             <p className="flex items-center gap-2 text-sm">
               <User className="size-4 text-muted-foreground" />
               {patientContact.name ?? t('misc.unknown')}
@@ -142,8 +242,8 @@ export default function PortalOrderDetailPage() {
           </section>
 
           {allocation.reservations && allocation.reservations.length > 0 && (
-            <section className="space-y-2 rounded-lg border border-border bg-card p-5">
-              <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.reservations')}</h2>
+            <section className="space-y-2 rounded-lg bg-card p-5 shadow-sm">
+              <h2 className="text-[13px] font-semibold">{t('portal.reservations')}</h2>
               <ul className="space-y-1.5 text-sm">
                 {allocation.reservations.map((reservation) => (
                   <li key={reservation.id} className="flex items-center justify-between gap-2">
@@ -158,8 +258,8 @@ export default function PortalOrderDetailPage() {
             </section>
           )}
 
-          <section className="space-y-3 rounded-lg border border-border bg-card p-5">
-            <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.prescriptionCheck')}</h2>
+          <section className="space-y-3 rounded-lg bg-card p-5 shadow-sm">
+            <h2 className="text-[13px] font-semibold">{t('portal.prescriptionCheck')}</h2>
 
             {!prescriptionRequired ? (
               <p className="text-[12.5px] leading-relaxed text-muted-foreground">{t('portal.noPrescription')}</p>
@@ -224,97 +324,7 @@ export default function PortalOrderDetailPage() {
             <TransferReview order={order} confirm={transferActions.confirm} reject={transferActions.reject} />
           )}
 
-          <section className="space-y-3 rounded-lg border border-border bg-card p-5">
-            <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.advance')}</h2>
-            {canConfirm && (
-              <Button
-                className="w-full"
-                loading={actions.confirm.isPending}
-                onClick={async () => {
-                  try {
-                    await actions.confirm.mutateAsync();
-                    toast.success(t('portal.confirmed'));
-                  } catch (error) {
-                    toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
-                  }
-                }}
-              >
-                {t('portal.confirm')}
-              </Button>
-            )}
-            <Labeled label={t('portal.newStatus')} htmlFor="nextStatus">
-              <Select value={nextStatus} onValueChange={setNextStatus}>
-                <SelectTrigger id="nextStatus">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {NEXT_STATUSES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(`status.ORDER.${value}` as const)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Labeled>
-            <Button
-              variant="outline"
-              className="w-full"
-              loading={actions.updateStatus.isPending}
-              onClick={async () => {
-                if (prescriptionRequired && !prescriptionCheck && gated.includes(nextStatus as OrderStatus)) {
-                  toast.error(t('portal.checkRequired'));
-                  return;
-                }
-                try {
-                  await actions.updateStatus.mutateAsync({ status: nextStatus as OrderStatus });
-                  toast.success(t('portal.statusUpdated'));
-                } catch (error) {
-                  toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
-                }
-              }}
-            >
-              {t('portal.advance')}
-            </Button>
-
-            {allocation.status !== 'REJECTED' && (
-              <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="ghost" className="w-full text-destructive">
-                    {t('portal.reject')}
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{t('portal.reject')}</DialogTitle>
-                  </DialogHeader>
-                  <Labeled label={t('portal.rejectReason')} htmlFor="reason" hint={t('portal.rejectHint')}>
-                    <Textarea id="reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} rows={3} />
-                  </Labeled>
-                  <DialogFooter>
-                    <Button variant="ghost" onClick={() => setRejectOpen(false)}>
-                      {t('actions.cancel')}
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      loading={actions.reject.isPending}
-                      disabled={reason.trim().length < 3}
-                      onClick={async () => {
-                        try {
-                          await actions.reject.mutateAsync(reason.trim());
-                          toast.success(t('portal.rejected'));
-                          setRejectOpen(false);
-                        } catch (error) {
-                          toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
-                        }
-                      }}
-                    >
-                      {t('portal.reject')}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            )}
-          </section>
+          <div className="hidden lg:block">{advanceCard('desk')}</div>
 
           <p className="text-xs text-muted-foreground" dir="ltr">
             {t('orders.number')}: {order.orderNumber}
@@ -347,8 +357,8 @@ function TransferReview({
   const paid = payment?.status === 'PAID';
 
   return (
-    <section className="space-y-3 rounded-lg border-2 border-warning/35 bg-warning-soft/30 p-5">
-      <h2 className="border-b border-border pb-2.5 text-[13px] font-semibold">{t('portal.transferTitle')}</h2>
+    <section className="space-y-3 rounded-lg bg-warning-soft/40 p-5 shadow-sm ring-1 ring-warning/25">
+      <h2 className="text-[13px] font-semibold">{t('portal.transferTitle')}</h2>
       <p className="text-[11.5px] leading-relaxed text-muted-foreground">{t('portal.transferHint')}</p>
 
       {proofUrl.isLoading && <Skeleton className="h-40 w-full" />}
