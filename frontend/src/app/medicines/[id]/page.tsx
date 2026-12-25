@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useMemo } from 'react';
-import { ArrowLeft, MapPin, Plus, Store } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, LocateFixed, MapPin, Plus, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { ErrorState } from '@/components/common/states';
 import { Money } from '@/components/common/money';
@@ -13,7 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { addToBasket } from '@/lib/basket';
-import { useAvailability, useMedicine } from '@/lib/queries';
+import { haversineKm, useDeviceLocation, type Coords } from '@/lib/geo';
+import { useAddresses, useAvailability, useMedicine } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { formatMoney } from '@/lib/format/money';
 
@@ -23,6 +24,43 @@ export default function MedicineDetailPage() {
   const { t, locale } = useI18n();
   const medicine = useMedicine(id);
   const availability = useAvailability(id);
+  const addresses = useAddresses();
+  const device = useDeviceLocation();
+
+  /**
+   * The distance reference: the device fix when the patient asks for it, and
+   * otherwise the address they already saved. Without either, the list keeps the
+   * server's order and shows no distances rather than inventing them.
+   */
+  const [origin, setOrigin] = useState<Coords | null>(null);
+  useEffect(() => {
+    if (device.coords) {
+      setOrigin(device.coords);
+      return;
+    }
+    const saved = (addresses.data ?? []).find((address) => address.isDefault) ?? addresses.data?.[0];
+    if (saved) setOrigin({ lat: Number(saved.latitude), lng: Number(saved.longitude) });
+  }, [device.coords, addresses.data]);
+
+  const offers = useMemo(() => {
+    const rows = (availability.data?.offers ?? []).map((offer) => {
+      const lat = offer.pharmacy.latitude == null ? null : Number(offer.pharmacy.latitude);
+      const lng = offer.pharmacy.longitude == null ? null : Number(offer.pharmacy.longitude);
+      const km = origin && lat != null && lng != null && !Number.isNaN(lat) && !Number.isNaN(lng)
+        ? haversineKm(origin, { lat, lng })
+        : null;
+      return { offer, km };
+    });
+    if (!origin) return rows;
+    return rows.slice().sort((a, b) => {
+      if (a.km == null && b.km == null) return 0;
+      if (a.km == null) return 1;
+      if (b.km == null) return -1;
+      return a.km - b.km;
+    });
+  }, [availability.data, origin]);
+
+  const nearestKm = offers.find((row) => row.km != null)?.km ?? null;
 
   const markers = useMemo<MapMarker[]>(
     () =>
@@ -133,12 +171,33 @@ export default function MedicineDetailPage() {
                 <h2 id="availability-heading" className="title-2">
                   {t('medicines.availability')}
                 </h2>
-                {availability.data && (
-                  <p className="text-[12px] text-muted-foreground">
-                    <span className="numeric">{availability.data.offers.length}</span> {t('units.pharmacies')}
-                  </p>
-                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  {availability.data && (
+                    <p className="text-[12px] text-muted-foreground">
+                      <span className="numeric">{availability.data.offers.length}</span> {t('units.pharmacies')}
+                    </p>
+                  )}
+                  <Button type="button" variant="outline" size="sm" onClick={device.request} loading={device.status === 'asking'}>
+                    <LocateFixed />
+                    {t('addresses.useMyLocation')}
+                  </Button>
+                </div>
               </div>
+
+              {origin && (
+                <p className="mt-3 text-[11.5px] text-muted-foreground">
+                  {device.coords ? t('medicines.sortedByDevice') : t('medicines.sortedByAddress')}
+                </p>
+              )}
+              {device.status === 'denied' && (
+                <p className="mt-3 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-[12px]">{t('addresses.locationBlocked')}</p>
+              )}
+              {(device.status === 'unavailable' || device.status === 'unsupported') && (
+                <p className="mt-3 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-[12px]">{t('addresses.locationUnavailable')}</p>
+              )}
+              {origin && nearestKm != null && nearestKm > 150 && (
+                <p className="mt-3 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-[12px]">{t('medicines.outsideArea')}</p>
+              )}
 
               <div className="mt-5">
                 {availability.isLoading && (
@@ -165,16 +224,21 @@ export default function MedicineDetailPage() {
 
                 {availability.data && availability.data.offers.length > 0 && (
                   <ul className="divide-y divide-border border-y border-border">
-                    {availability.data.offers.map((offer) => (
+                    {offers.map(({ offer, km }) => (
                       <li key={offer.inventoryId} className="flex flex-wrap items-center justify-between gap-3 py-4">
                         <div className="min-w-0">
                           <p className="flex items-center gap-2 text-[14px] font-medium">
                             <Store className="size-4 shrink-0 text-primary" aria-hidden />
                             <span className="truncate">{offer.pharmacy.name}</span>
                           </p>
-                          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
                             <MapPin className="size-3 shrink-0" aria-hidden />
                             {[offer.pharmacy.district, offer.pharmacy.city].filter(Boolean).join(' · ')}
+                            {km != null && (
+                              <span className="numeric rounded-pill bg-primary-soft px-1.5 py-0.5 text-[11px] text-primary" dir="rtl">
+                                {km < 1 ? t('medicines.distanceMeters', { m: Math.round(km * 1000) }) : t('medicines.distanceKm', { km: km.toFixed(1) })}
+                              </span>
+                            )}
                           </p>
                         </div>
                         <div className="text-end">
