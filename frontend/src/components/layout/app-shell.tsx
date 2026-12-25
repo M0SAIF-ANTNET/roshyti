@@ -25,6 +25,7 @@ import {
 import { LocaleToggle } from '@/components/layout/locale-toggle';
 import { Logo } from '@/components/layout/logo';
 import { useAuth } from '@/lib/auth/auth-context';
+import { useBasketCount } from '@/lib/basket';
 import { useI18n } from '@/lib/i18n';
 import type { DictKey } from '@/lib/i18n';
 import type { Role } from '@/lib/api/types';
@@ -82,6 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const items = user ? NAV[user.role] : [];
+  const basketCount = useBasketCount();
 
   useEffect(() => {
     setOpen(false);
@@ -120,6 +122,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <item.icon className={cn('size-4 shrink-0', active ? 'text-primary' : 'text-muted-foreground/80')} />
             {t(item.labelKey)}
+            {item.href === '/basket' && basketCount > 0 && (
+              <span className="numeric ms-auto rounded-pill bg-primary px-1.5 py-0.5 text-[10.5px] font-semibold text-primary-foreground">
+                {basketCount}
+              </span>
+            )}
           </Link>
         );
       })}
