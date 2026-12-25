@@ -75,26 +75,30 @@ export default function OrdersPage() {
           <ul className="space-y-2">
             {query.data.data.map((order) => (
               <li key={order.id}>
+                {/* Two lines instead of two columns: at 390 the order number was
+                    breaking across three lines to leave room for the total. */}
                 <Link
                   href={`/orders/${order.id}`}
-                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 rounded-lg bg-card px-4 py-4 shadow-sm transition-shadow hover:shadow-md"
+                  className="group block rounded-lg bg-card px-4 py-4 shadow-sm transition-shadow hover:shadow-md"
                 >
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-medium" dir="ltr">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="whitespace-nowrap text-[14px] font-medium" dir="ltr">
                       {order.orderNumber}
                     </p>
-                    <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+                    <StatusBadge kind="ORDER" status={order.status} />
+                  </div>
+                  <div className="mt-2 flex items-end justify-between gap-3">
+                    <p className="min-w-0 text-[11.5px] leading-relaxed text-muted-foreground">
                       {formatDate(order.placedAt, locale)} · {order.items.length} {t('units.items')} ·{' '}
                       {t(`status.FULFILLMENT.${order.fulfillmentMethod}` as const)}
                     </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Money value={order.totalAmount} strong />
-                    <StatusBadge kind="ORDER" status={order.status} />
-                    <ArrowRight
-                      className="size-4 text-muted-foreground/60 transition-transform duration-200 ease-out group-hover:-translate-x-0.5 group-hover:text-foreground rtl:rotate-180"
-                      aria-hidden
-                    />
+                    <span className="flex shrink-0 items-center gap-2">
+                      <Money value={order.totalAmount} strong />
+                      <ArrowRight
+                        className="size-4 text-muted-foreground/60 transition-transform duration-200 ease-out group-hover:-translate-x-0.5 group-hover:text-foreground rtl:rotate-180"
+                        aria-hidden
+                      />
+                    </span>
                   </div>
                 </Link>
               </li>
