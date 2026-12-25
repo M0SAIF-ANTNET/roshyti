@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FieldError, Labeled, PageHeader } from '@/components/common/states';
+import { DateField } from '@/components/common/date-field';
 import { MedicinePicker } from '@/components/prescriptions/medicine-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -144,7 +145,7 @@ export default function NewPrescriptionPage() {
                   <Input id="doctorName" {...form.register('doctorName')} />
                 </Labeled>
                 <Labeled label={t('prescriptions.issuedAt')} htmlFor="issuedAt">
-                  <Input id="issuedAt" type="date" dir="ltr" {...form.register('issuedAt')} />
+                  <DateField id="issuedAt" value={form.watch('issuedAt')} onChange={(iso) => form.setValue('issuedAt', iso, { shouldDirty: true })} />
                 </Labeled>
               </div>
               <div className="mt-4">
