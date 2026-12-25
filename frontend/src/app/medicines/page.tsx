@@ -136,19 +136,23 @@ export default function MedicinesPage() {
                     className="group grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1 transition-colors hover:text-primary sm:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-[15px] font-medium text-foreground">
+                      {/* dir=auto: a Latin name truncates at its right end, an Arabic
+                          name at its left, so the visible part is always the start. */}
+                      <p className="truncate text-[15px] font-medium text-foreground" dir="auto">
                         {medicine.brandName}
                         <span className="ms-2 font-normal text-muted-foreground">{medicine.strength}</span>
                       </p>
-                      <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">{medicine.genericName}</p>
+                      <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground" dir="auto">
+                        {medicine.genericName}
+                      </p>
                     </div>
 
-                    <p className="hidden truncate text-[12.5px] text-muted-foreground sm:block" dir="ltr">
+                    <p className="hidden truncate text-[12.5px] text-muted-foreground sm:block" dir="auto">
                       {medicine.packSize}
                     </p>
                     <p
                       className="hidden truncate text-[12.5px] text-muted-foreground sm:block"
-                      dir="ltr"
+                      dir="auto"
                       title={medicine.manufacturer}
                     >
                       {medicine.manufacturer}
