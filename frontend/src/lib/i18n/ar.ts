@@ -268,6 +268,7 @@ export const ar = {
   'auth.error.suspended': 'الحساب موقوف. كلّم الدعم.',
   'auth.error.pending': 'الحساب لسه مستني موافقة الإدارة.',
   'auth.error.generic': 'مش عارفين ندخّلك دلوقتي. جرّب تاني بعد شوية.',
+  'fields.datePlaceholder': 'يوم/شهر/سنة',
   'role.DELIVERY': 'دليفري',
   'nav.deliveries': 'التوصيلات',
   'delivery.title': 'توصيلاتي',
