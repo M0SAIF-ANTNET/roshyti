@@ -377,4 +377,5 @@ export const enPages = {
   'orders.reordered': 'Items added to the basket',
   'delivery.nextStop': 'Your next stop',
   'delivery.nextStopHint': 'Finish this one first, then come back to the list.',
+  'store.closedWarning': 'This pharmacy is closed right now. The order is recorded and the pharmacy confirms it when it opens.',
 } as const;

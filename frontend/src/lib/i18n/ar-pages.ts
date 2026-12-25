@@ -538,4 +538,5 @@ export const arPages = {
   'orders.reordered': 'الأصناف اتضافت للسلة',
   'delivery.nextStop': 'مشوارك الجاي',
   'delivery.nextStopHint': 'خلّص المهمة دي الأول، وبعدها ارجع للقائمة.',
+  'store.closedWarning': 'الصيدلية مقفولة دلوقتي. الطلب هيتسجل، والصيدلية هتأكده أول ما تفتح.',
 } as const;

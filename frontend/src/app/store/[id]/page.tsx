@@ -495,6 +495,12 @@ export default function PharmacyStorePage() {
               </div>
             </dl>
 
+            {!pharmacy.isOpenNow && (
+              <p className="rounded-md border border-warning/35 bg-warning-soft/60 px-3 py-2 text-[11.5px] leading-relaxed text-foreground/80">
+                {t('store.closedWarning')}
+              </p>
+            )}
+
             {error && (
               <p className="rounded-md border border-destructive/30 bg-destructive-soft p-3 text-[12.5px] leading-relaxed text-destructive" role="alert">
                 {error}
