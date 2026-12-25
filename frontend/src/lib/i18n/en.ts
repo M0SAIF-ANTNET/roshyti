@@ -62,7 +62,7 @@ export const en: Dictionary = {
   'lang.label': 'Language',
 
   'errors.network': 'Cannot reach the API',
-  'errors.networkHint': 'Make sure the API is running on port 4000, then retry.',
+  'errors.networkHint': 'Check your connection and try again.',
   'errors.unauthorized': 'Your session ended. Please sign in again.',
   'errors.forbidden': 'This account cannot open this page.',
   'errors.notFound': 'That item does not exist.',
@@ -72,7 +72,7 @@ export const en: Dictionary = {
   'errors.unknown': 'Something unexpected happened.',
   'errors.conflict': 'This action is not allowed in the current state.',
   'errors.backendDown': 'The API is not reachable',
-  'errors.backendDownHint': 'This page only shows real data. Start the API and reload.',
+  'errors.backendDownHint': 'Try reloading in a moment. If it keeps happening, tell us and we will look.',
   'errors.sessionExpired': 'Your session expired. Sign in to continue.',
   'errors.required': 'This field is required',
   'errors.invalidPhone': 'Enter a valid Egyptian mobile number (e.g. 01012345678)',

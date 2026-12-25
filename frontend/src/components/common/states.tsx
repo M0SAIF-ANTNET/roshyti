@@ -6,11 +6,14 @@ import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api/base';
 import { useI18n } from '@/lib/i18n';
 import type { DictKey } from '@/lib/i18n';
+import { localizeApiMessage } from '@/lib/format/api-message';
 import { cn } from '@/lib/utils';
 
 /** Turns any API/network failure into a localized title and detail. */
 export function useErrorText(error: unknown): { title: string; detail: string | null; isNetwork: boolean } {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  /** API refusals are English; the person reading them is not. */
+  const detailOf = (messages: string[]) => messages.map((message) => localizeApiMessage(message, locale)).join(' · ');
   if (!(error instanceof ApiError)) {
     return { title: t('errors.unknown'), detail: error instanceof Error ? error.message : null, isNetwork: false };
   }
@@ -20,7 +23,7 @@ export function useErrorText(error: unknown): { title: string; detail: string | 
   switch (error.status) {
     case 400:
     case 422:
-      return { title: t('errors.validation'), detail: error.messages.join(' · '), isNetwork: false };
+      return { title: t('errors.validation'), detail: detailOf(error.messages), isNetwork: false };
     case 401:
       return { title: t('errors.unauthorized'), detail: null, isNetwork: false };
     case 403:
@@ -28,11 +31,11 @@ export function useErrorText(error: unknown): { title: string; detail: string | 
     case 404:
       return { title: t('errors.notFound'), detail: null, isNetwork: false };
     case 409:
-      return { title: t('errors.conflict'), detail: error.messages.join(' · '), isNetwork: false };
+      return { title: t('errors.conflict'), detail: detailOf(error.messages), isNetwork: false };
     case 429:
       return { title: t('errors.rateLimited'), detail: null, isNetwork: false };
     default:
-      return { title: t('errors.server'), detail: error.messages.join(' · '), isNetwork: false };
+      return { title: t('errors.server'), detail: detailOf(error.messages), isNetwork: false };
   }
 }
 

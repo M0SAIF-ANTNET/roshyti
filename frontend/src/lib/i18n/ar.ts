@@ -60,7 +60,7 @@ export const ar = {
   'lang.label': 'اللغة',
 
   'errors.network': 'تعذّر الوصول إلى الخادم',
-  'errors.networkHint': 'تأكد من تشغيل واجهة الـ API على المنفذ 4000 ثم أعد المحاولة.',
+  'errors.networkHint': 'اتأكد من اتصالك بالإنترنت وجرّب تاني.',
   'errors.unauthorized': 'انتهت الجلسة. سجّل الدخول من جديد.',
   'errors.forbidden': 'هذا الحساب لا يملك صلاحية الوصول إلى هذه الصفحة.',
   'errors.notFound': 'العنصر المطلوب غير موجود.',
@@ -70,7 +70,7 @@ export const ar = {
   'errors.unknown': 'حدث خطأ غير متوقع.',
   'errors.conflict': 'لا يمكن تنفيذ هذا الإجراء في الحالة الحالية.',
   'errors.backendDown': 'الواجهة الخلفية غير متاحة',
-  'errors.backendDownHint': 'هذه الصفحة تعرض بيانات حقيقية فقط. شغّل الـ API وأعد التحميل.',
+  'errors.backendDownHint': 'جرّب تحديث الصفحة بعد شوية. لو المشكلة فضلت، كلّمنا وهنراجعها.',
   'errors.sessionExpired': 'انتهت جلستك. سجّل الدخول من جديد للمتابعة.',
   'errors.required': 'هذا الحقل مطلوب',
   'errors.invalidPhone': 'رقم موبايل مصري غير صحيح (مثال: 01012345678)',
