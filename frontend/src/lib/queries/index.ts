@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import {
   adminApi,
   customersApi,
+  deliveryApi,
   doctorsApi,
   inventoryApi,
   medicinesApi,
@@ -53,6 +54,7 @@ export const qk = {
   doctorPrescriptions: (params: { page?: number }) => ['doctor', 'prescriptions', params] as const,
   doctorPrescription: (id: string) => ['doctor', 'prescription', id] as const,
   verification: (code: string) => ['prescription', 'verify', code] as const,
+  deliveryTasks: ['delivery', 'tasks'] as const,
 };
 
 function useInvalidate() {
@@ -485,4 +487,27 @@ export function useAdminMutations() {
     rejectDoctor,
     suspendDoctor,
   };
+}
+
+/* ---------------------------------------------------------------- delivery */
+
+export function useDeliveryTasks() {
+  return useQuery({ queryKey: qk.deliveryTasks, queryFn: () => deliveryApi.tasks(), refetchInterval: 60_000 });
+}
+
+export function useDeliveryActions() {
+  const invalidate = useInvalidate();
+  const claim = useMutation({
+    mutationFn: (id: string) => deliveryApi.claim(id),
+    onSuccess: () => invalidate([qk.deliveryTasks]),
+  });
+  const pickup = useMutation({
+    mutationFn: (id: string) => deliveryApi.pickup(id),
+    onSuccess: () => invalidate([qk.deliveryTasks]),
+  });
+  const deliver = useMutation({
+    mutationFn: (id: string) => deliveryApi.deliver(id),
+    onSuccess: () => invalidate([qk.deliveryTasks, qk.orders({ page: 1 })]),
+  });
+  return { claim, pickup, deliver };
 }
