@@ -271,8 +271,8 @@ export default function InventoryPage() {
                     key={row.id}
                     className={cn(
                       row.availableQuantity <= 0
-                        ? 'bg-destructive-soft/40'
-                        : row.quantity <= 5 && 'bg-warning-soft/50',
+                        ? 'bg-destructive-soft'
+                        : row.quantity <= 5 && 'bg-warning-soft',
                     )}
                   >
                     <TableCell className="min-w-[7rem]">
