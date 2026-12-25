@@ -109,7 +109,7 @@ export default function NewPrescriptionPage() {
 
       <section
         aria-labelledby="photo-heading"
-        className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-5"
+        className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center"
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-primary-soft text-primary">
           <Camera className="size-[18px]" aria-hidden />
@@ -120,7 +120,13 @@ export default function NewPrescriptionPage() {
           </h2>
           <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{t('prescriptions.photoFirstBody')}</p>
         </div>
-        <Button type="button" variant="outline" loading={startingPhoto} onClick={() => void startFromPhoto()}>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full sm:w-auto"
+          loading={startingPhoto}
+          onClick={() => void startFromPhoto()}
+        >
           <Camera />
           {t('ocr.action')}
         </Button>
