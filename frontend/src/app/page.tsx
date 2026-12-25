@@ -51,7 +51,7 @@ export default function LandingPage() {
         <section className="border-b border-border">
           <div className="shell pb-10 pt-10 md:pb-14 md:pt-16">
             <div className="mx-auto grid max-w-[68rem] gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-center lg:gap-14">
-            <div className="max-w-[40rem]">
+            <div className="min-w-0 max-w-[40rem]">
               <p className="text-[12px] font-medium text-primary">{t('landing.v2.eyebrow')}</p>
 
               <h1 className="mt-3 text-[2.1rem] font-semibold leading-[1.24] tracking-[-0.01em] text-foreground md:mt-4 md:text-[3.2rem] md:leading-[1.12]">
@@ -83,7 +83,7 @@ export default function LandingPage() {
             </div>
 
             {/* The product itself, framed. Nothing drawn, nothing borrowed. */}
-            <figure className="hidden lg:block">
+            <figure className="hidden min-w-0 lg:block">
               <div className="overflow-hidden rounded-xl bg-card shadow-lg ring-1 ring-black/5">
                 <Image
                   src="/shots/medicine-390.png"
