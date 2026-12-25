@@ -94,7 +94,11 @@ export class DeliveryService {
       where: {
         OR: [
           { courierUserId: user.id },
-          { courierUserId: null, order: { status: OrderStatus.OUT_FOR_DELIVERY } },
+          {
+            courierUserId: null,
+            status: { in: [DeliveryStatus.PENDING, DeliveryStatus.ASSIGNED] },
+            order: { status: OrderStatus.OUT_FOR_DELIVERY },
+          },
         ],
       },
       include: this.include,
