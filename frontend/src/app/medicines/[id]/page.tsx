@@ -241,13 +241,22 @@ export default function MedicineDetailPage() {
                             )}
                           </p>
                         </div>
-                        <div className="text-end">
-                          <p className="text-[14px] font-semibold">
-                            <Money value={offer.price} />
-                          </p>
-                          <p className="text-[11.5px] text-muted-foreground">
-                            <span className="numeric">{offer.availableQuantity}</span> {t('medicines.unitsAvailable')}
-                          </p>
+                        <div className="flex items-center gap-3 text-end">
+                          <div>
+                            <p className="text-[14px] font-semibold">
+                              <Money value={offer.price} />
+                            </p>
+                            <p className="text-[11.5px] text-muted-foreground">
+                              <span className="numeric">{offer.availableQuantity}</span> {t('medicines.unitsAvailable')}
+                            </p>
+                          </div>
+                          {/* The shortest honest path to a placed order: the pharmacy
+                              that has it, with this medicine already in its basket. */}
+                          {!medicine.data?.requiresPrescription && (
+                            <Button asChild size="sm" variant="outline" className="shrink-0">
+                              <Link href={`/store/${offer.pharmacy.id}?add=${id}`}>{t('medicines.orderFrom')}</Link>
+                            </Button>
+                          )}
                         </div>
                       </li>
                     ))}

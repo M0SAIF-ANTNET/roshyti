@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, MapPin, Minus, Phone, Plus, Search, Share2, ShoppingBag, Store, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Money } from '@/components/common/money';
@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/lib/api/base';
 import type { StoreCatalogueRow } from '@/lib/api/types';
 import { useAuth } from '@/lib/auth/auth-context';
+import { medicinesApi, pharmaciesApi } from '@/lib/api/endpoints';
 import { useAddresses, usePaymentsConfig, usePharmacyStore, useStoreOrder } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { formatMoney } from '@/lib/format/money';
@@ -41,6 +42,7 @@ export default function PharmacyStorePage() {
   const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(1);
   const [cart, setCart] = useState<Record<string, number>>({});
+  const addedFromLink = useRef(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [fulfillment, setFulfillment] = useState<'PICKUP' | 'DELIVERY'>('PICKUP');
   const [addressId, setAddressId] = useState('');
@@ -87,6 +89,31 @@ export default function PharmacyStorePage() {
     .toFixed(2);
 
   const pharmacy = store.data?.pharmacy;
+
+  // "Order from this pharmacy" on a medicine page lands here with ?add=<medicineId>.
+  // The row is looked up in this pharmacy's own catalogue so the price on screen is
+  // the price the order is priced from, not one carried in a URL.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('add');
+    if (!wanted || addedFromLink.current) return;
+    addedFromLink.current = true;
+    void (async () => {
+      try {
+        const medicine = await medicinesApi.findOne(wanted);
+        const catalogue = await pharmaciesApi.store(pharmacyId, { q: medicine.brandName, limit: 20 });
+        const row = catalogue.data.find((entry) => entry.medicineId === wanted);
+        if (!row) {
+          toast.error(t('store.notInStore'));
+          return;
+        }
+        setKnown((previous) => ({ ...previous, [row.medicineId]: row }));
+        setCart((previous) => ({ ...previous, [row.medicineId]: Math.max(1, previous[row.medicineId] ?? 1) }));
+        setCheckoutOpen(true);
+      } catch {
+        toast.error(t('store.notInStore'));
+      }
+    })();
+  }, [pharmacyId, t]);
   const defaultAddress = addresses.data?.find((item) => item.isDefault) ?? addresses.data?.[0];
   const selectedAddress = addressId || defaultAddress?.id || '';
   const canDeliver = pharmacy?.supportsDelivery ?? false;

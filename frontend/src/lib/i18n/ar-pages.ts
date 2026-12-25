@@ -568,4 +568,6 @@ export const arPages = {
   'admin.transferNumbers': 'أرقام المحفظة/إنستاباي (مفصولة بفاصلة)',
   'admin.transferName': 'اسم المستلم',
   'admin.saved': 'الإعدادات اتحفظت',
+  'store.notInStore': 'الدوا ده مش متاح في الصيدلية دي دلوقتي. جرّب صيدلية تانية.',
+  'medicines.orderFrom': 'اطلب',
 } as const;

@@ -407,4 +407,6 @@ export const enPages = {
   'admin.transferNumbers': 'Wallet/InstaPay numbers (comma separated)',
   'admin.transferName': 'Recipient name',
   'admin.saved': 'Settings saved',
+  'store.notInStore': 'This pharmacy does not have that medicine right now. Try another one.',
+  'medicines.orderFrom': 'Order',
 } as const;
