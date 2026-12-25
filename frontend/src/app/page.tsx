@@ -63,18 +63,22 @@ export default function LandingPage() {
               <p className="lede mt-6 max-w-[32rem] text-paper/70">{t('landing.hero.subtitle')}</p>
 
               <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
+                {/* Most people arrive with one medicine in mind, so search is the
+                    front door and wears the filled button. The prescription path is
+                    still one tap away and keeps its own weight for anyone who came
+                    for it. */}
                 <Link
-                  href="/register"
+                  href="/medicines"
                   className="group inline-flex h-11 items-center gap-2 rounded-pill bg-action px-6 text-[14px] font-medium text-action-foreground transition-colors hover:bg-action-hover"
                 >
-                  {t('landing.hero.ctaPrimary')}
+                  {t('landing.hero.ctaSearch')}
                   <Arrow className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5" aria-hidden />
                 </Link>
                 <Link
-                  href="/medicines"
+                  href="/register"
                   className="inline-flex h-11 items-center gap-2 rounded-pill border border-paper/25 px-5 text-[14px] text-paper/85 transition-colors hover:border-paper/45 hover:text-paper"
                 >
-                  {t('landing.hero.ctaSecondary')}
+                  {t('landing.hero.ctaPrescription')}
                 </Link>
               </div>
 

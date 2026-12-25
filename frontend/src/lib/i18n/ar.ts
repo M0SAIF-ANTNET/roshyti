@@ -306,6 +306,8 @@ export const ar = {
   'delivery.status.DELIVERED': 'تم التسليم',
   'delivery.status.FAILED': 'تعذّر التسليم',
   'delivery.login': 'دخول حساب الدليفري',
+  'landing.hero.ctaSearch': 'ابحث عن دواء',
+  'landing.hero.ctaPrescription': 'ابدأ من الروشتة',
 } as const;
 
 export type DictKey = keyof typeof ar;

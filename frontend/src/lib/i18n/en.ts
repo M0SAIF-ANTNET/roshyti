@@ -309,4 +309,6 @@ export const en: Dictionary = {
   'delivery.status.DELIVERED': 'Delivered',
   'delivery.status.FAILED': 'Failed',
   'delivery.login': 'Delivery sign-in',
-};
+};  'landing.hero.ctaSearch': 'Find a medicine',
+  'landing.hero.ctaPrescription': 'Start from a prescription',
+
