@@ -200,12 +200,6 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {(paymentMethod === 'MOCK_CARD' || paymentMethod === 'MOCK_WALLET') && (
-              <p className="mt-3 rounded-md border border-warning/35 bg-warning-soft/60 px-3 py-2 text-[11.5px] leading-relaxed text-foreground/80">
-                <span className="font-medium">{t('checkout.testBadge')}</span> · {t('checkout.testNote')}
-              </p>
-            )}
-
             <div className="mt-5">
               <Labeled label={t('checkout.notes')} htmlFor="notes">
                 <Textarea

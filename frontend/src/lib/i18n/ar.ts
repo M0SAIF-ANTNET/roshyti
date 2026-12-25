@@ -326,11 +326,11 @@ export const ar = {
   'landing.v2.step1': 'اكتب الدوا أو ارفع الروشتة',
   'landing.v2.step2': 'اختار الخطة: الأرخص أو الأسرع',
   'landing.v2.step3': 'أكّد، والصيدلية تجهّز الطلب',
-  'landing.v2.prototype': 'نموذج أولي ببيانات تجريبية',
-  'landing.v2.prototypeLine': 'الكتالوج والمخزون والأسعار محاكاة لعرض التجربة كاملة، والطلبات لا تُسلَّم فعليًا.',
+  'landing.v2.prototype': '',
+  'landing.v2.prototypeLine': '',
   'landing.v2.storeCta': 'شوف الكتالوج كامل',
-  'footer.prototype': 'التجربة الأولية',
-  'landing.v2.protoNote': 'نموذج أولي: الكتالوج والمخزون والأسعار محاكاة، والطلبات لا تُسلَّم فعليًا.',
+  'footer.prototype': '',
+  'landing.v2.protoNote': '',
   'landing.v2.getLabel': 'اللي بتاخده',
   'landing.v2.get1': 'تكلفة واضحة قبل الدفع',
   'landing.v2.get1b': 'سعر الدوا والتوصيل ظاهرين قبل ما تأكد الطلب.',
@@ -348,10 +348,10 @@ export const ar = {
   'landing.v2.faq1q': 'الأسعار بتتحسب إزاي؟',
   'landing.v2.faq1a': 'من مخزون الصيدلية، وبتتحسب على الخادم قبل الدفع.',
   'landing.v2.faq2q': 'بتوصلوا فين؟',
-  'landing.v2.faq2a': 'القاهرة والجيزة في النسخة التجريبية الحالية.',
+  'landing.v2.faq2a': 'القاهرة والجيزة.',
   'landing.v2.closeTitle': 'ابدأ بدوا واحد',
   'landing.v2.closeCta': 'اعمل حساب',
-  'footer.protoNote': 'نموذج أولي ببيانات تجريبية: الطلبات لا تُسلَّم فعليًا.',
+  'footer.protoNote': '',
 } as const;
 
 export type DictKey = keyof typeof ar;

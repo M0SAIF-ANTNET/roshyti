@@ -55,14 +55,11 @@ export default function OrderDetailPage() {
   const payable = order.paymentMethod !== 'CASH_ON_DELIVERY' && payment?.status !== 'PAID';
   const cancellable = !['CANCELLED', 'COMPLETED', 'PARTIALLY_FULFILLED'].includes(order.status);
   const reorderable = !cancellable && order.items.length > 0;
-  const testPayment =
-    Boolean(payments.data?.testMode) &&
-    (order.paymentMethod === 'MOCK_CARD' || order.paymentMethod === 'MOCK_WALLET');
 
   /**
    * One button, two worlds: with a live gateway the patient is sent to its own
    * page and the order only turns paid from the signed callback; with no gateway
-   * keys yet the mock provider settles it here, and the screen says it is a test.
+   * keys yet the mock provider settles it here.
    */
   const payNow = async () => {
     try {
@@ -301,17 +298,6 @@ export default function OrderDetailPage() {
             )}
             {order.paymentMethod === 'MANUAL_TRANSFER' && <TransferPanel order={order} />}
 
-            {testPayment && (
-              <p className="mt-3 rounded-md border border-warning/35 bg-warning-soft/60 px-3 py-2 text-[11.5px] leading-relaxed text-foreground/80">
-                {locale === 'ar' && payments.data?.note ? (
-                  payments.data.note
-                ) : (
-                  <>
-                    <span className="font-medium">{t('checkout.testBadge')}</span> · {t('checkout.testNote')}
-                  </>
-                )}
-              </p>
-            )}
           </section>
 
           {order.address && (
