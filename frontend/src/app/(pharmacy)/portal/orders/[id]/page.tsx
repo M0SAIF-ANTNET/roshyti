@@ -161,13 +161,18 @@ export default function PortalOrderDetailPage() {
         eyebrow={t('portal.allocation')}
         titleClassName="title-2"
         title={order.orderNumber}
-        subtitle={`${formatDateTime(order.placedAt, locale)} · ${t(`status.FULFILLMENT.${order.fulfillmentMethod}` as const)}`}
+        subtitle={[
+          t(`status.ALLOCATION.${allocation.status}` as const) === t(`status.ORDER.${order.status}` as const)
+            ? null
+            : t(`status.ORDER.${order.status}` as const),
+          formatDateTime(order.placedAt, locale),
+          t(`status.FULFILLMENT.${order.fulfillmentMethod}` as const),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         actions={
           <>
             <StatusBadge kind="ALLOCATION" status={allocation.status} />
-            {t(`status.ORDER.${order.status}` as const) !== t(`status.ALLOCATION.${allocation.status}` as const) && (
-              <StatusBadge kind="ORDER" status={order.status} />
-            )}
             <Button variant="ghost" onClick={() => router.push('/portal/orders')}>
               <ArrowLeft className="rtl:rotate-180" />
               {t('portal.orders')}
