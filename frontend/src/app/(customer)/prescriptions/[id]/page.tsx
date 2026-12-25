@@ -136,6 +136,12 @@ export default function PrescriptionDetailPage() {
 
       <ElectronicPrescriptionPanel prescription={prescription} />
 
+      {/* A draft with no items is the photo-first case: the camera leads, and the
+          manual list sits underneath it. */}
+      {prescription.items.length === 0 &&
+        prescription.status !== 'CANCELLED' &&
+        prescription.status !== 'FULFILLED' && <OcrPanel prescriptionId={prescription.id} />}
+
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
         <div className="space-y-10">
           <section aria-labelledby="items-heading">
@@ -235,9 +241,9 @@ export default function PrescriptionDetailPage() {
             )}
           </section>
 
-          {prescription.status !== 'CANCELLED' && prescription.status !== 'FULFILLED' && (
-            <OcrPanel prescriptionId={prescription.id} />
-          )}
+          {prescription.items.length > 0 &&
+            prescription.status !== 'CANCELLED' &&
+            prescription.status !== 'FULFILLED' && <OcrPanel prescriptionId={prescription.id} />}
 
           {prescription.optimizationRequests && prescription.optimizationRequests.length > 0 && (
             <section aria-labelledby="requests-heading">
