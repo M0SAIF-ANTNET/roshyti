@@ -11,6 +11,7 @@ import {
   notificationsApi,
   optimizationApi,
   ordersApi,
+  paymentsApi,
   pharmaciesApi,
   pharmacyPortalApi,
   prescriptionsApi,
@@ -32,6 +33,7 @@ export const qk = {
   availability: (id: string) => ['medicine', id, 'availability'] as const,
   pharmacies: (params: PharmacySearchParams) => ['pharmacies', params] as const,
   pharmacyStore: (id: string, params: { q?: string; page?: number }) => ['pharmacy', 'store', id, params] as const,
+  paymentsConfig: ['payments', 'config'] as const,
   prescriptions: (params: { page?: number; status?: string }) => ['prescriptions', params] as const,
   prescription: (id: string) => ['prescription', id] as const,
   optimization: (id: string) => ['optimization', id] as const,
@@ -210,6 +212,15 @@ export function useAddresses(options: { enabled?: boolean } = {}) {
     queryKey: qk.addresses,
     queryFn: () => customersApi.addresses(),
     enabled: options.enabled ?? true,
+  });
+}
+
+/** Test or live: decides whether a payment line says "test mode" to the patient. */
+export function usePaymentsConfig() {
+  return useQuery({
+    queryKey: qk.paymentsConfig,
+    queryFn: () => paymentsApi.config(),
+    staleTime: 5 * 60 * 1000,
   });
 }
 

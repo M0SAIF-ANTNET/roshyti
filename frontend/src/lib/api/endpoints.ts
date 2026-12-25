@@ -33,8 +33,10 @@ import type {
   PharmacyAllocationListItem,
   PharmacyOrderDetail,
   PharmacyProfile,
+  PaymentStart,
   PharmacyStore,
   PharmacySummary,
+  PaymentsConfig,
   Prescription,
   PrescriptionCheckResult,
   PrescriptionOcrResult,
@@ -314,6 +316,14 @@ export const ordersApi = {
   timeline: (id: string) => apiFetch<OrderStatusEvent[]>(`/orders/${id}/timeline`),
   cancel: (id: string, reason?: string) => apiFetch<Order>(`/orders/${id}/cancel`, { method: 'POST', body: { reason } }),
   pay: (id: string) => apiFetch<{ paid: boolean; reference?: string; error?: string }>(`/orders/${id}/payment`, { method: 'POST' }),
+  startPayment: (id: string) => apiFetch<PaymentStart>(`/orders/${id}/payment/start`, { method: 'POST' }),
+};
+
+/* --------------------------------------------------------------- payments */
+
+export const paymentsApi = {
+  /** Which payment modes the platform offers right now: test or live. */
+  config: () => apiFetch<PaymentsConfig>('/payments/config', { auth: false }),
 };
 
 /* --------------------------------------------------------------- inventory */

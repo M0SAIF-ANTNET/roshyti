@@ -14,7 +14,8 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api/base';
 import { addToBasket } from '@/lib/basket';
-import { useOrder, useOrderActions } from '@/lib/queries';
+import { useOrder, useOrderActions, usePaymentsConfig } from '@/lib/queries';
+import { ordersApi } from '@/lib/api/endpoints';
 import { useI18n } from '@/lib/i18n';
 import { translateOrderNote } from '@/lib/format/order-note';
 import { formatDateTime } from '@/lib/format/date';
@@ -28,6 +29,7 @@ export default function OrderDetailPage() {
   const router = useRouter();
   const query = useOrder(id);
   const actions = useOrderActions(id);
+  const payments = usePaymentsConfig();
   const [reason, setReason] = useState('');
 
   if (query.isLoading) {
@@ -52,6 +54,32 @@ export default function OrderDetailPage() {
   const payable = order.paymentMethod !== 'CASH_ON_DELIVERY' && payment?.status !== 'PAID';
   const cancellable = !['CANCELLED', 'COMPLETED', 'PARTIALLY_FULFILLED'].includes(order.status);
   const reorderable = !cancellable && order.items.length > 0;
+  const testPayment = Boolean(payments.data?.testMode) && order.paymentMethod !== 'CASH_ON_DELIVERY';
+
+  /**
+   * One button, two worlds: with a live gateway the patient is sent to its own
+   * page and the order only turns paid from the signed callback; with no gateway
+   * keys yet the mock provider settles it here, and the screen says it is a test.
+   */
+  const payNow = async () => {
+    try {
+      const result = await ordersApi.startPayment(order.id);
+      if (result.mode === 'live' && result.redirectUrl) {
+        window.location.assign(result.redirectUrl);
+        return;
+      }
+      if (result.mode === 'paid') {
+        toast.success(t('orders.paySuccess'));
+        await query.refetch();
+        return;
+      }
+      const charged = await actions.pay.mutateAsync();
+      if (charged.paid) toast.success(t('orders.paySuccess'));
+      else toast.error(charged.error ?? t('orders.payFailed'));
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
+    }
+  };
 
   /** One tap back into the basket: the same lines, the same quantities. */
   const reorder = () => {
@@ -86,18 +114,7 @@ export default function OrderDetailPage() {
               </Button>
             )}
             {payable && (
-              <Button
-                loading={actions.pay.isPending}
-                onClick={async () => {
-                  try {
-                    const result = await actions.pay.mutateAsync();
-                    if (result.paid) toast.success(t('orders.paySuccess'));
-                    else toast.error(result.error ?? t('orders.payFailed'));
-                  } catch (error) {
-                    toast.error(error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown'));
-                  }
-                }}
-              >
+              <Button loading={actions.pay.isPending} onClick={() => void payNow()}>
                 <CreditCard />
                 {t('orders.payNow')}
               </Button>
@@ -271,6 +288,12 @@ export default function OrderDetailPage() {
             {payment?.providerReference && (
               <p className="mt-2 text-[11px] text-muted-foreground" dir="ltr">
                 {payment.providerReference}
+              </p>
+            )}
+            {testPayment && (
+              <p className="mt-3 rounded-md border border-warning/35 bg-warning-soft/60 px-3 py-2 text-[11.5px] leading-relaxed text-foreground/80">
+                <span className="font-medium">{t('checkout.testBadge')}</span> ·{' '}
+                {locale === 'ar' && payments.data?.note ? payments.data.note : t('checkout.testNote')}
               </p>
             )}
           </section>

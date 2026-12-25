@@ -900,3 +900,20 @@ export interface PharmacyStore {
   data: StoreCatalogueRow[];
   meta: PageMeta;
 }
+
+/* -------------------------------------------------------------- payments */
+
+export interface PaymentsConfig {
+  provider: 'paymob' | 'mock';
+  testMode: boolean;
+  card: boolean;
+  wallet: boolean;
+  note: string;
+}
+
+export interface PaymentStart {
+  mode: 'live' | 'test' | 'paid';
+  paid: boolean;
+  redirectUrl: string | null;
+  note?: string;
+}
