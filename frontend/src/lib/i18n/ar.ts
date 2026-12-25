@@ -317,6 +317,19 @@ export const ar = {
   'delivery.login': 'دخول حساب الدليفري',
   'landing.hero.ctaSearch': 'ابحث عن دواء',
   'landing.hero.ctaPrescription': 'ابدأ من الروشتة',
+  'landing.v2.eyebrow': 'صيدلية أونلاين في مصر',
+  'landing.v2.title': 'دواك كله في طلب واحد',
+  'landing.v2.subtitle': 'اكتب اسم الدوا، ونجمع الكمية من مخزون الصيدليات، وتبني طلبك في خطوات واضحة.',
+  'landing.v2.rx': 'عندك روشيتة؟ ابدأ منها',
+  'landing.v2.store': 'تصفّح الأدوية',
+  'landing.v2.stepsLabel': 'الطريقة',
+  'landing.v2.step1': 'اكتب الدوا أو ارفع الروشتة',
+  'landing.v2.step2': 'اختار الخطة: الأرخص أو الأسرع',
+  'landing.v2.step3': 'أكّد، والصيدلية تجهّز الطلب',
+  'landing.v2.prototype': 'نموذج أولي ببيانات تجريبية',
+  'landing.v2.prototypeLine': 'الكتالوج والمخزون والأسعار محاكاة لعرض التجربة كاملة، والطلبات لا تُسلَّم فعليًا.',
+  'landing.v2.storeCta': 'شوف الكتالوج كامل',
+  'footer.prototype': 'التجربة الأولية',
 } as const;
 
 export type DictKey = keyof typeof ar;

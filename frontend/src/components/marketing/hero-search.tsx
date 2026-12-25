@@ -97,8 +97,8 @@ export function HeroSearch() {
           goToCatalogue(term);
         }}
       >
-        <div className="flex items-center gap-2 rounded-pill bg-paper p-1.5 ps-4 shadow-[0_20px_50px_-30px_rgba(0,0,0,0.9)] ring-1 ring-paper/20 focus-within:ring-2 focus-within:ring-mint-500/70">
-          <Search className="size-4 shrink-0 text-ink-500" aria-hidden />
+        <div className="flex items-center gap-2 rounded-pill bg-card p-1.5 ps-4 shadow-sm ring-1 ring-[var(--c-line-strong)] transition-shadow focus-within:ring-2 focus-within:ring-primary/45">
+          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <label htmlFor={`${listId}-input`} className="sr-only">
             {t('landing.search.label')}
           </label>
@@ -120,7 +120,7 @@ export function HeroSearch() {
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
             placeholder={t('landing.search.placeholder')}
-            className="h-9 min-w-0 flex-1 appearance-none bg-transparent text-[15px] text-ink-900 placeholder:text-ink-500/70 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-9 min-w-0 flex-1 appearance-none bg-transparent text-[15px] text-foreground placeholder:text-muted-foreground/80 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           <button
             type="submit"
@@ -133,13 +133,13 @@ export function HeroSearch() {
       </form>
 
       {showPanel && (
-        <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-lg border border-[var(--c-line)] bg-paper-raised text-ink-900 shadow-[0_28px_60px_-30px_rgba(0,0,0,0.55)]">
+        <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-lg border border-border bg-popover text-foreground shadow-md">
           {suggestions.isFetching && rows.length === 0 && (
-            <p className="px-4 py-3 text-[13px] text-ink-600">{t('landing.search.searching')}</p>
+            <p className="px-4 py-3 text-[13px] text-muted-foreground">{t('landing.search.searching')}</p>
           )}
 
           {!suggestions.isFetching && rows.length === 0 && suggestions.isSuccess && (
-            <p className="px-4 py-3 text-[13px] text-ink-600">{t('landing.search.empty')}</p>
+            <p className="px-4 py-3 text-[13px] text-muted-foreground">{t('landing.search.empty')}</p>
           )}
 
           {rows.length > 0 && (
@@ -152,16 +152,16 @@ export function HeroSearch() {
                     onClick={() => pick(row.id)}
                     onMouseEnter={() => setActive(index)}
                     className={`flex w-full items-baseline justify-between gap-3 px-4 py-2.5 text-start transition-colors ${
-                      index === active ? 'bg-paper-sunk' : 'hover:bg-paper-sunk'
+                      index === active ? 'bg-muted' : 'hover:bg-muted'
                     }`}
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-[14px] font-medium">{row.brandName}</span>
-                      <span className="block truncate text-[12px] text-ink-600">
+                      <span className="block truncate text-[12px] text-muted-foreground">
                         {[row.genericName, row.strength].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    <span className="shrink-0 text-[11px] text-ink-500">{t(`form.${row.dosageForm}` as DictKey)}</span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">{t(`form.${row.dosageForm}` as DictKey)}</span>
                   </button>
                 </li>
               ))}
@@ -172,10 +172,10 @@ export function HeroSearch() {
             type="button"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => goToCatalogue(term)}
-            className="flex w-full items-center justify-between gap-2 border-t border-[var(--c-line)] bg-paper px-4 py-3 text-start text-[13px] font-medium text-ink-900 transition-colors hover:bg-paper-sunk"
+            className="flex w-full items-center justify-between gap-2 border-t border-border bg-card px-4 py-3 text-start text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
           >
             <span className="truncate">{t('landing.search.seeAll', { term: debounced })}</span>
-            <Arrow className="size-3.5 shrink-0 text-ink-600" aria-hidden />
+            <Arrow className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
           </button>
         </div>
       )}

@@ -320,5 +320,18 @@ export const en: Dictionary = {
   'delivery.login': 'Delivery sign-in',
   'landing.hero.ctaSearch': 'Find a medicine',
   'landing.hero.ctaPrescription': 'Start from a prescription',
+  'landing.v2.eyebrow': 'An online pharmacy in Egypt',
+  'landing.v2.title': 'Everything you need, in one order',
+  'landing.v2.subtitle': 'Type a medicine and we gather the quantity from pharmacy stock, then build your order in clear steps.',
+  'landing.v2.rx': 'Have a prescription? Start there',
+  'landing.v2.store': 'Browse medicines',
+  'landing.v2.stepsLabel': 'How it works',
+  'landing.v2.step1': 'Type the medicine or upload the prescription',
+  'landing.v2.step2': 'Pick a plan: cheapest or fastest',
+  'landing.v2.step3': 'Confirm, and the pharmacy prepares the order',
+  'landing.v2.prototype': 'A working prototype with simulated data',
+  'landing.v2.prototypeLine': 'The catalogue, stock and prices are simulated to show the full experience; orders are not delivered for real.',
+  'landing.v2.storeCta': 'See the full catalogue',
+  'footer.prototype': 'The prototype',
 };
 

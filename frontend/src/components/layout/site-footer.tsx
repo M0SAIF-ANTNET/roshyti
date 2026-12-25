@@ -15,7 +15,7 @@ export function SiteFooter() {
       items: [
         { label: t('footer.how'), href: '/#how' },
         { label: t('footer.medicines'), href: '/medicines' },
-        { label: t('footer.faq'), href: '/#faq' },
+        { label: t('footer.prototype'), href: '/#prototype' },
       ],
     },
     {

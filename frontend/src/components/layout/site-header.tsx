@@ -36,7 +36,7 @@ export function SiteHeader() {
   const links = [
     { href: '/#how', label: t('nav.howItWorks') },
     { href: '/medicines', label: t('nav.medicines') },
-    { href: '/#faq', label: t('nav.faqs') },
+    { href: '/#prototype', label: t('footer.prototype') },
   ];
 
   return (

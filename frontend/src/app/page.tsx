@@ -1,31 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Minus, Plus, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { PatientTabBar } from '@/components/layout/patient-tab-bar';
-import { HeroArt, HeroArtMobile } from '@/components/marketing/hero-art';
 import { HeroSearch } from '@/components/marketing/hero-search';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useI18n } from '@/lib/i18n';
 import type { DictKey } from '@/lib/i18n';
 
-const STEPS = [
-  ['landing.steps.oneTitle', 'landing.steps.oneBody'],
-  ['landing.steps.twoTitle', 'landing.steps.twoBody'],
-  ['landing.steps.threeTitle', 'landing.steps.threeBody'],
-] as const;
-
-const FAQ = [1, 2, 4, 6] as const;
-
-/** The three plans, described by the trade-off each one makes. No figures:
- *  the numbers belong to a real request, not to a marketing panel. */
-const PLANS = [
-  { kind: 'optimization.planKind.LOWEST_COST', body: 'landing.planStrip.costBody', tag: 'landing.planStrip.tagCheapest' },
-  { kind: 'optimization.planKind.FASTEST', body: 'landing.planStrip.fastBody', tag: 'landing.planStrip.tagFastest' },
-  { kind: 'optimization.planKind.MINIMUM_PHARMACIES', body: 'landing.planStrip.fewestBody', tag: 'landing.planStrip.tagFewest' },
-] as const;
+/** Three moves, one line each. The page explains itself in a glance. */
+const STEPS = ['landing.v2.step1', 'landing.v2.step2', 'landing.v2.step3'] as const;
 
 export default function LandingPage() {
   const { t, isRtl } = useI18n();
@@ -39,144 +25,79 @@ export default function LandingPage() {
     <div className={`flex min-h-dvh flex-col ${showTabBar ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}>
       <SiteHeader />
 
-      <main id="main">
-        {/* ------------------------------------------------ hero */}
-        <section className="on-dark relative isolate overflow-hidden">
-          {/* The plate: one full-height drawing, mirrored in RTL so the story
-              always sits opposite the words. */}
-          <div className="plate-mirror pointer-events-none absolute inset-0 hidden lg:block" aria-hidden="true">
-            <HeroArt />
-          </div>
-          <div className="scrim-start pointer-events-none absolute inset-0 hidden lg:block" aria-hidden="true" />
+      <main id="main" data-landing="v2">
+        {/* ------------------------------------------------ the one screen that matters */}
+        <section className="border-b border-border">
+          <div className="shell pb-12 pt-10 md:pb-20 md:pt-16">
+            <div className="max-w-[44rem]">
+              <p className="text-[12px] font-medium text-primary">{t('landing.v2.eyebrow')}</p>
 
-          <div className="shell relative z-10 flex flex-col justify-center py-12 md:py-16 lg:min-h-[calc(100svh-60px)] lg:py-20">
-            <div className="max-w-[36rem]">
-              <p className="eyebrow">{t('landing.hero.eyebrow')}</p>
-              <h1 className="display mt-4 text-paper">{t('landing.hero.title')}</h1>
-              <p className="lede mt-5 max-w-[32rem] text-paper/70">{t('landing.hero.subtitle')}</p>
+              <h1 className="mt-3 text-[2.1rem] font-semibold leading-[1.24] tracking-[-0.01em] text-foreground md:mt-4 md:text-[3.2rem] md:leading-[1.12]">
+                {t('landing.v2.title')}
+              </h1>
 
-              {/* Most people arrive with one medicine in mind, so the field is
-                  the first thing they can act on. The prescription path stays
-                  beside it for anyone who came with a paper. */}
+              <p className="mt-3 max-w-[34rem] text-[14.5px] leading-[1.85] text-muted-foreground md:mt-4 md:text-[16.5px]">
+                {t('landing.v2.subtitle')}
+              </p>
+
+              {/* The field is the page's single next step: most people arrive
+                  with one medicine in mind. */}
               <HeroSearch />
 
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <Link
-                  href="/register"
-                  className="group inline-flex h-12 items-center gap-2 rounded-pill border border-paper/25 px-6 text-[14.5px] text-paper/85 transition-colors hover:border-paper/45 hover:text-paper"
-                >
-                  {t('landing.hero.ctaPrescription')}
-                  <Arrow className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5" aria-hidden />
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
+                <Link href="/register" className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
+                  {t('landing.v2.rx')}
+                  <Arrow className="size-3.5" aria-hidden />
                 </Link>
-                <p className="flex items-start gap-2 text-[12px] leading-relaxed text-paper/45">
-                  <ShieldCheck className="mt-[3px] size-3.5 shrink-0 text-mint-500" aria-hidden />
-                  {t('landing.hero.note')}
-                </p>
+                <Link href="/medicines" className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground">
+                  {t('landing.v2.store')}
+                </Link>
+                {status !== 'authenticated' && (
+                  <Link href="/login" className="text-muted-foreground hover:text-foreground">
+                    {t('nav.login')}
+                  </Link>
+                )}
               </div>
-            </div>
-          </div>
-
-          {/* Below lg the plate is its own block: the drawing is recomposed for
-              a narrow stage instead of being cropped. */}
-          <div className="relative aspect-[420/700] w-full lg:hidden">
-            <HeroArtMobile />
-          </div>
-        </section>
-
-        {/* ------------------------------------------------ the plans */}
-        <section id="plans" className="on-dark band border-t border-border">
-          <div className="shell">
-            <div className="max-w-[34rem]">
-              <p className="eyebrow">{t('landing.planStrip.label')}</p>
-              <h2 className="title-1 mt-4 text-paper">{t('landing.planStrip.title')}</h2>
-            </div>
-
-            <div className="mt-9 overflow-hidden rounded-lg bg-paper text-ink-900">
-              <div className="grid divide-y divide-[var(--c-line)] md:grid-cols-3 md:divide-x md:divide-y-0">
-                {PLANS.map((plan, index) => (
-                  <div key={plan.kind} className="flex flex-col gap-4 p-6 md:p-7">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="numeric text-[11px] font-medium text-ink-500">{String(index + 1).padStart(2, '0')}</span>
-                      <span className="rounded-pill border border-[var(--c-line-strong)] px-2.5 py-1 text-[10px] font-medium text-ink-600">
-                        {t(plan.tag as DictKey)}
-                      </span>
-                    </div>
-                    <h3 className="text-[15px] font-semibold leading-snug">{t(plan.kind)}</h3>
-                    <p className="text-[13px] leading-relaxed text-ink-600">{t(plan.body as DictKey)}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="border-t border-[var(--c-line)] px-6 py-3.5 text-[11.5px] leading-relaxed text-ink-600 md:px-7">
-                {t('landing.planStrip.tagNote')}
-              </p>
             </div>
           </div>
         </section>
 
-        {/* ------------------------------------------------ steps */}
-        <section id="how" className="band border-b border-border">
-          <div className="shell">
-            <div className="max-w-[34rem]">
-              <p className="eyebrow">{t('landing.steps.label')}</p>
-              <h2 className="title-1 mt-4">{t('landing.steps.title')}</h2>
-              <p className="lede mt-3 text-[15px]">{t('landing.steps.subtitle')}</p>
-            </div>
-
-            <ol className="mt-10 grid gap-x-12 gap-y-8 border-t border-border pt-8 sm:grid-cols-3">
-              {STEPS.map(([title, body], index) => (
-                <li key={title}>
-                  <span className="numeric text-[12px] font-medium text-muted-foreground">
-                    {String(index + 1).padStart(2, '0')}
+        {/* ------------------------------------------------ how it works, three lines */}
+        <section id="how" className="border-b border-border">
+          <div className="shell py-12 md:py-16">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              {t('landing.v2.stepsLabel')}
+            </p>
+            <ol className="mt-6 grid gap-6 md:mt-8 md:grid-cols-3 md:gap-10">
+              {STEPS.map((key, index) => (
+                <li key={key} className="flex items-start gap-3">
+                  <span className="numeric mt-0.5 grid size-6 shrink-0 place-items-center rounded-pill bg-primary text-[11.5px] font-semibold text-primary-foreground">
+                    {index + 1}
                   </span>
-                  <h3 className="title-3 mt-2">{t(title)}</h3>
-                  <p className="mt-2 max-w-[40ch] text-[14px] leading-relaxed text-muted-foreground">{t(body)}</p>
+                  <span className="text-[14.5px] leading-[1.7] text-foreground md:text-[15px]">{t(key as DictKey)}</span>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* ------------------------------------------------ faq */}
-        <section id="faq" className="band bg-card">
-          <div className="shell grid gap-8 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-20">
-            <div>
-              <p className="eyebrow">{t('landing.faq.label')}</p>
-              <h2 className="title-1 mt-4">{t('landing.faq.title')}</h2>
-            </div>
-
-            <div className="border-t border-border">
-              {FAQ.map((index) => (
-                <details key={index} className="group border-b border-border">
-                  <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-5 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-                    <span>{t(`landing.faq.q${index}` as DictKey)}</span>
-                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-pill border border-border text-muted-foreground transition-colors group-open:border-primary group-open:text-primary">
-                      <Plus className="size-3.5 group-open:hidden" aria-hidden />
-                      <Minus className="hidden size-3.5 group-open:block" aria-hidden />
-                    </span>
-                  </summary>
-                  <p className="max-w-[60ch] pb-6 pe-10 text-[14px] leading-relaxed text-muted-foreground">
-                    {t(`landing.faq.a${index}` as DictKey)}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ------------------------------------------------ cta */}
-        <section className="on-dark band">
-          <div className="shell">
-            <div className="flex flex-col items-start justify-between gap-8 border-t border-border pt-14 md:flex-row md:items-end">
-              <div className="max-w-[30rem]">
-                <h2 className="title-1 text-paper">{t('landing.cta.title')}</h2>
-                <p className="mt-4 text-[14px] leading-relaxed text-paper/60">{t('landing.cta.body')}</p>
+        {/* ------------------------------------------------ what this is, said plainly */}
+        <section id="prototype" className="bg-card">
+          <div className="shell py-10 md:py-14">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-10">
+              <div className="max-w-[46rem]">
+                <p className="inline-flex items-center gap-2 rounded-pill bg-muted px-3 py-1 text-[11.5px] font-medium text-foreground">
+                  <span className="size-1.5 rounded-pill bg-primary" aria-hidden />
+                  {t('landing.v2.prototype')}
+                </p>
+                <p className="mt-3 text-[13.5px] leading-[1.85] text-muted-foreground">{t('landing.v2.prototypeLine')}</p>
               </div>
               <Link
-                href="/register"
-                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-pill bg-action px-6 text-[14px] font-medium text-action-foreground transition-colors hover:bg-action-hover"
+                href="/medicines"
+                className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-pill border border-[var(--c-line-strong)] px-4 text-[13px] font-medium text-foreground transition-colors hover:border-primary hover:text-primary md:self-auto"
               >
-                {t('landing.cta.button')}
-                <Arrow className="size-4" aria-hidden />
+                {t('landing.v2.storeCta')}
+                <Arrow className="size-3.5" aria-hidden />
               </Link>
             </div>
           </div>
