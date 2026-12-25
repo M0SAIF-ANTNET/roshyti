@@ -138,7 +138,7 @@ export function QuickAddDialog({
       onFinished?.();
     }
     if (failures.length > 0) {
-      toast.error(t('portal.quickFailed', { count: failures.length, message: failures[0] }));
+      toast.error(t('portal.quickFailed', { count: failures.length, message: failures[0] ?? '' }));
     }
     if (added > 0 && failures.length === 0) {
       setStaged([]);
