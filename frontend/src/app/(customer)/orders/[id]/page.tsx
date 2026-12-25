@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api/base';
 import { useOrder, useOrderActions } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import { translateOrderNote } from '@/lib/format/order-note';
 import { formatDateTime } from '@/lib/format/date';
 import { formatEgyptianPhone } from '@/lib/format/phone';
 import { cn } from '@/lib/utils';
@@ -139,7 +140,11 @@ export default function OrderDetailPage() {
                           <span className="numeric">{formatDateTime(event.createdAt, locale)}</span>
                           {event.actorRole ? ` · ${t(`role.${event.actorRole}` as const)}` : ''}
                         </p>
-                        {event.note && <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{event.note}</p>}
+                        {translateOrderNote(event.note, locale) && (
+                          <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">
+                            {translateOrderNote(event.note, locale)}
+                          </p>
+                        )}
                       </div>
                     </li>
                   );
