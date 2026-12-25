@@ -134,6 +134,7 @@ export const enPages = {
   'optimization.requestHint': 'This needs a saved address and a confirmed prescription.',
   'optimization.solverDown': 'The optimization service is unavailable (503). Try again shortly.',
   'optimization.duration': 'Computed in',
+  'optimization.totalTime': 'Total time',
   'optimization.startupNote': '{ms} ms of it was the solver service starting up',
   'optimization.plansIdentical': 'All three priorities landed on the same plan, so you see one.',
   'optimization.perPharmacy': 'Per pharmacy',
