@@ -154,8 +154,8 @@ export default function LandingPage() {
                   <Image
                     src="/shots/plans-1440.png"
                     alt={t('landing.v2.shotPlans')}
-                    width={1440}
-                    height={560}
+                    width={970}
+                    height={500}
                     className="w-full"
                   />
                 </div>
