@@ -158,7 +158,7 @@ export default function BasketPage() {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
         <div className="space-y-8">
           <section aria-labelledby="catalogue-heading">
-            <h2 id="catalogue-heading" className="title-3 border-b border-border pb-3">
+            <h2 id="catalogue-heading" className="title-3">
               {t('nav.medicines')}
             </h2>
             <div className="relative mt-4">
@@ -173,9 +173,9 @@ export default function BasketPage() {
             </div>
 
             {results.length > 0 && (
-              <ul className="mt-2 divide-y divide-border rounded-lg border border-border bg-card">
+              <ul className="mt-3 space-y-2">
                 {results.map((medicine) => (
-                  <li key={medicine.id} className="flex flex-wrap items-center gap-3 p-3">
+                  <li key={medicine.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-card px-4 py-3.5 shadow-sm">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13.5px] font-medium">
                         {medicine.brandName} · {medicine.strength}
@@ -197,7 +197,7 @@ export default function BasketPage() {
           </section>
 
           <section aria-labelledby="basket-heading">
-            <div className="flex items-end justify-between gap-3 border-b border-border pb-3">
+            <div className="flex items-end justify-between gap-3">
               <h2 id="basket-heading" className="title-3">
                 {t('basket.items')}
               </h2>
@@ -212,9 +212,9 @@ export default function BasketPage() {
                 icon={<ShoppingBasket className="size-5" aria-hidden />}
               />
             ) : (
-              <ul className="mt-2 divide-y divide-border">
+              <ul className="mt-3 space-y-2">
                 {items.map((item) => (
-                  <li key={item.medicineId} className="flex flex-wrap items-center gap-3 py-3">
+                  <li key={item.medicineId} className="flex flex-wrap items-center gap-3 rounded-lg bg-card px-4 py-3.5 shadow-sm">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13.5px] font-medium">{item.label}</span>
                       {item.requiresPrescription && (
@@ -279,7 +279,7 @@ export default function BasketPage() {
         </div>
 
         <aside className="h-fit lg:sticky lg:top-[84px]">
-          <div className="rounded-lg border border-border bg-card p-5">
+          <div className="rounded-lg bg-card p-5 shadow-sm">
             <h2 className="title-3">{t('basket.compare')}</h2>
 
             <div className="mt-4 space-y-4">

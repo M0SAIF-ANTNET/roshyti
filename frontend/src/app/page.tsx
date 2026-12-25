@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { PatientTabBar } from '@/components/layout/patient-tab-bar';
 import { HeroArt, HeroArtMobile } from '@/components/marketing/hero-art';
 import { HeroSearch } from '@/components/marketing/hero-search';
+import { useAuth } from '@/lib/auth/auth-context';
 import { useI18n } from '@/lib/i18n';
 import type { DictKey } from '@/lib/i18n';
 
@@ -28,10 +29,14 @@ const PLANS = [
 
 export default function LandingPage() {
   const { t, isRtl } = useI18n();
+  const { status, role } = useAuth();
+  // A stranger on the marketing page has no orders and no basket, so the app's
+  // tab bar stays away until there is an account behind it.
+  const showTabBar = status === 'authenticated' && role === 'PATIENT';
   const Arrow = isRtl ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="flex min-h-dvh flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className={`flex min-h-dvh flex-col ${showTabBar ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}>
       <SiteHeader />
 
       <main id="main">
@@ -179,7 +184,7 @@ export default function LandingPage() {
       </main>
 
       <SiteFooter />
-      <PatientTabBar />
+      {showTabBar && <PatientTabBar />}
     </div>
   );
 }

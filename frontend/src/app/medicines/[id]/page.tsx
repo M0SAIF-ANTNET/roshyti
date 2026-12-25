@@ -16,6 +16,7 @@ import { addToBasket } from '@/lib/basket';
 import { haversineKm, useDeviceLocation, type Coords } from '@/lib/geo';
 import { useAddresses, useAvailability, useMedicine } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import type { DictKey } from '@/lib/i18n';
 import { formatMoney } from '@/lib/format/money';
 
 export default function MedicineDetailPage() {
@@ -78,7 +79,7 @@ export default function MedicineDetailPage() {
   const specs = medicine.data
     ? [
         { label: t('medicines.ingredient'), value: medicine.data.activeIngredient },
-        { label: t('medicines.form'), value: medicine.data.dosageForm },
+        { label: t('medicines.form'), value: t(`form.${medicine.data.dosageForm}` as DictKey) },
         { label: t('medicines.packSize'), value: medicine.data.packSize },
         { label: t('medicines.manufacturer'), value: medicine.data.manufacturer },
       ]
@@ -87,7 +88,7 @@ export default function MedicineDetailPage() {
   return (
     <PatientChrome>
       <div className="border-b border-border">
-          <div className="shell py-8 md:py-12">
+          <div className="shell py-6 md:py-10">
             <Link
               href="/medicines"
               className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground"
@@ -114,10 +115,13 @@ export default function MedicineDetailPage() {
                 <div>
                   <h1 className="title-1" dir="auto">
                     {medicine.data.brandName}
-                    <span className="ms-2 font-normal text-muted-foreground">{medicine.data.strength}</span>
                   </h1>
-                  <p className="mt-2 text-[13.5px] text-muted-foreground" dir="auto">
-                    {medicine.data.genericName} · {medicine.data.manufacturer}
+                  <p className="mt-2 text-[14px] text-muted-foreground" dir="auto">
+                    <span className="font-medium text-foreground">{medicine.data.strength}</span>
+                    {' · '}
+                    {medicine.data.genericName}
+                    {' · '}
+                    {medicine.data.manufacturer}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -151,15 +155,17 @@ export default function MedicineDetailPage() {
           </div>
         </div>
 
-        <div className="shell grid gap-12 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-16">
-          <div className="min-w-0 space-y-12">
+        <div className="shell grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-16">
+          <div className="min-w-0 space-y-8">
             {specs.length > 0 && (
               <section aria-label={t('medicines.title')}>
-                <dl className="grid gap-x-8 gap-y-5 border-t border-border pt-6 sm:grid-cols-2">
+                <dl className="grid gap-x-8 gap-y-4 rounded-lg bg-card px-5 py-5 shadow-sm sm:grid-cols-2">
                   {specs.map((spec) => (
-                    <div key={spec.label}>
-                      <dt className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{spec.label}</dt>
-                      <dd className="mt-1.5 text-[14px]">{spec.value}</dd>
+                    <div key={spec.label} className="flex items-baseline justify-between gap-4 sm:block">
+                      <dt className="text-[12px] text-muted-foreground">{spec.label}</dt>
+                      <dd className="text-[14px] font-medium" dir="auto">
+                        {spec.value}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -223,9 +229,12 @@ export default function MedicineDetailPage() {
                 )}
 
                 {availability.data && availability.data.offers.length > 0 && (
-                  <ul className="divide-y divide-border border-y border-border">
+                  <ul className="space-y-2">
                     {offers.map(({ offer, km }) => (
-                      <li key={offer.inventoryId} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                      <li
+                        key={offer.inventoryId}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card px-4 py-4 shadow-sm"
+                      >
                         <div className="min-w-0">
                           <p className="flex items-center gap-2 text-[14px] font-medium">
                             <Store className="size-4 shrink-0 text-primary" aria-hidden />
