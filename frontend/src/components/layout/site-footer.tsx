@@ -15,7 +15,7 @@ export function SiteFooter() {
       items: [
         { label: t('footer.how'), href: '/#how' },
         { label: t('footer.medicines'), href: '/medicines' },
-        { label: t('footer.prototype'), href: '/#prototype' },
+        { label: t('footer.faq'), href: '/#faq' },
       ],
     },
     {
@@ -54,7 +54,10 @@ export function SiteFooter() {
 
       <div className="border-t border-border">
         <div className="shell flex flex-col gap-3 py-6 text-[11.5px] leading-relaxed text-paper/45 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-[70ch]">{t('footer.disclaimer')}</p>
+          <div className="space-y-1.5">
+            <p className="max-w-[70ch]">{t('footer.disclaimer')}</p>
+            <p className="max-w-[70ch]">{t('footer.protoNote')}</p>
+          </div>
           <p className="numeric shrink-0">
             © {year} {t('app.name')} · {t('footer.rights')}
           </p>
