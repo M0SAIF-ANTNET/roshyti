@@ -27,6 +27,20 @@ function LoginForm() {
     return translated === key ? key : translated;
   };
 
+  /**
+   * The API answers in English. On an Arabic-first screen that reads as a
+   * different product, so the four sign-in outcomes it can return are mapped
+   * here and anything unexpected keeps its own words.
+   */
+  const loginErrorText = (detail: string) => {
+    const text = detail.toLowerCase();
+    if (text.includes('invalid credentials')) return t('auth.error.invalid');
+    if (text.includes('too many failed attempts')) return t('auth.error.locked');
+    if (text.includes('suspended')) return t('auth.error.suspended');
+    if (text.includes('pending approval')) return t('auth.error.pending');
+    return detail || t('auth.error.generic');
+  };
+
   const onSubmit = form.handleSubmit(async (values) => {
     setServerError(null);
     try {
@@ -35,7 +49,7 @@ function LoginForm() {
       router.replace(next && next.startsWith('/') ? next : homeForRole(user.role));
     } catch (error) {
       const detail = error instanceof ApiError ? error.messages.join(' · ') : t('errors.unknown');
-      setServerError(detail);
+      setServerError(loginErrorText(detail));
     }
   });
 
