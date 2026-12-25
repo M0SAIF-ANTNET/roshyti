@@ -98,6 +98,9 @@ export function OcrPanel({ prescriptionId }: { prescriptionId: string }) {
           type="file"
           data-ocr-input="true"
           accept="image/jpeg,image/png,application/pdf"
+          /* On a phone this opens the camera app directly instead of the gallery,
+             which is the whole point of the button: photograph the paper. */
+          capture="environment"
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0];

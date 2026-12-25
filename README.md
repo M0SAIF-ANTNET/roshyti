@@ -7,7 +7,7 @@ pharmacies - then turns the chosen plan into an order that pharmacies confirm
 item by item.
 
 Arabic-first UI, full RTL, EGP, Egyptian phone numbers and addresses.
-Three roles: patient, pharmacy, administrator.
+Five roles: patient, pharmacy, administrator, doctor, and delivery courier.
 
 > **Every pharmacy, medicine, price, stock level and prescription in the demo
 > dataset is simulated.** Rows are flagged `isSimulated: true` in the database
@@ -63,6 +63,14 @@ Demo accounts (password `Roshyti@1234` for all):
 | Patient | `patient2@roshyti.demo` |
 | Pharmacy | `pharmacy@roshyti.demo` ... `pharmacy10@roshyti.demo` |
 | Admin | `admin@roshyti.demo` |
+| Doctor | `doctor@roshyti.demo` |
+| Delivery | `delivery@roshyti.demo` |
+
+Sign in at `/login` with the email and `Roshyti@1234`; each role lands on its own
+home (`/dashboard`, `/portal`, `/admin`, `/doctor`, `/delivery`). The delivery
+account is a courier: it sees the delivery legs assigned to it plus the unclaimed
+legs of orders already out for delivery, and marking the last leg delivered
+completes the order.
 
 Full instructions, host-only setup and troubleshooting: [`docs/local-setup.md`](docs/local-setup.md).
 
@@ -82,7 +90,7 @@ Full instructions, host-only setup and troubleshooting: [`docs/local-setup.md`](
 * **Inventory** - CRUD, CSV bulk import with per-row error reporting, full change
   history, reservation engine using `SELECT ... FOR UPDATE` so two customers
   cannot buy the same last unit.
-* **Prescriptions** - manual item entry (no fake OCR), edit while draft, confirm,
+* **Prescriptions** - manual item entry or a photographed prescription read by the OCR service (suggestions only; a human approves each item), edit while draft, confirm,
   private file uploads (JPG/PNG/PDF, size and magic-byte validation, checksums,
   authenticated streaming, never web-served).
 * **Optimization** - persists a request, calls the solver over HTTP, validates

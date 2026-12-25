@@ -254,6 +254,28 @@ export class PharmacyPortalService {
         note: dto.note ?? `Status set by ${pharmacy.name}`,
       });
 
+      if (dto.status === OrderStatus.OUT_FOR_DELIVERY) {
+        // Every pharmacy leg of a delivered order needs a delivery task, or the
+        // courier has nothing to open. Idempotent: re-running adds only the legs
+        // that are missing.
+        const legs = await tx.pharmacyOrderAllocation.findMany({
+          where: { orderId, status: { not: AllocationStatus.REJECTED } },
+          select: { id: true, pharmacy: { select: { avgPreparationMinutes: true } } },
+        });
+        const existing = await tx.deliveryTask.findMany({ where: { orderId }, select: { allocationId: true } });
+        const covered = new Set(existing.map((task) => task.allocationId));
+        for (const leg of legs) {
+          if (covered.has(leg.id)) continue;
+          await tx.deliveryTask.create({
+            data: {
+              orderId,
+              allocationId: leg.id,
+              estimatedMinutes: leg.pharmacy?.avgPreparationMinutes ?? null,
+            },
+          });
+        }
+      }
+
       if (dto.status === OrderStatus.COMPLETED) {
         // Completing is the moment a hold becomes a sale.
         await this.inventory.consumeForOrder(tx, orderId, user.id);

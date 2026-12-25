@@ -11,6 +11,8 @@ import type {
   AuthResponse,
   ClaimedPrescription,
   ConfirmPrescriptionResult,
+  CourierDeliveryTask,
+  DeliveryTaskBoard,
   CreateOrderResult,
   DoctorProfileMe,
   FulfillmentPlan,
@@ -383,4 +385,15 @@ export const notificationsApi = {
 
 export const healthApi = {
   check: () => apiFetch<{ status: string; database?: string }>('/health', { auth: false }),
+};
+
+/* ---------------------------------------------------------------- delivery */
+
+export const deliveryApi = {
+  tasks: () => apiFetch<DeliveryTaskBoard>('/delivery/tasks'),
+  claim: (id: string) => apiFetch<CourierDeliveryTask>(`/delivery/tasks/${id}/claim`, { method: 'POST' }),
+  pickup: (id: string) => apiFetch<CourierDeliveryTask>(`/delivery/tasks/${id}/pickup`, { method: 'POST' }),
+  deliver: (id: string) => apiFetch<CourierDeliveryTask & { orderCompleted: boolean }>(`/delivery/tasks/${id}/deliver`, { method: 'POST' }),
+  assign: (id: string, courierEmail: string, note?: string) =>
+    apiFetch<CourierDeliveryTask>(`/delivery/tasks/${id}/assign`, { method: 'POST', body: { courierEmail, note } }),
 };
