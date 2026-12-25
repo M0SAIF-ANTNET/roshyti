@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ErrorState, Labeled } from '@/components/common/states';
+import { DateField } from '@/components/common/date-field';
 import { CodeBlock, DoctorStateNotice } from '@/components/doctor/doctor-state-notice';
 import { MedicinePicker } from '@/components/prescriptions/medicine-picker';
 import { Button } from '@/components/ui/button';
@@ -271,7 +272,7 @@ export default function NewDoctorPrescriptionPage() {
             <p className="text-[12px] leading-relaxed text-muted-foreground sm:col-span-2">{t('doctor.createCodeHint')}</p>
           )}
           <Labeled label={t('doctor.issuedAt')} htmlFor="issuedAt">
-            <Input id="issuedAt" type="date" dir="ltr" value={issuedAt} onChange={(event) => setIssuedAt(event.target.value)} />
+            <DateField id="issuedAt" value={issuedAt} onChange={setIssuedAt} />
           </Labeled>
           <div className="sm:col-span-2">
             <Labeled label={t('doctor.createNotes')} htmlFor="notes">
