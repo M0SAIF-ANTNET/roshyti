@@ -161,18 +161,38 @@ def test_max_delivery_time_excludes_the_cheap_far_pharmacy():
     assert any(e.pharmacy_id == "PH-FAR" and "90" in e.reason for e in resp.diagnostics.excluded)
 
 
-def test_closed_pharmacy_is_never_used():
+def test_closed_pharmacy_is_used_when_it_still_delivers_in_time():
+    """A pharmacy that opens in an hour is a real option, not a dead end.
+
+    estimatedDeliveryMinutes already carries the wait, so a shut pharmacy that
+    can still deliver inside the customer's limit competes on the same terms.
+    """
     p = payload(
         items=[item("med-a", 1, "Med A")],
         pharmacies=[
-            ph("PH-CLOSED", open_now=False, inventory=[inv("med-a", 10.0, 5)]),
-            ph("PH-OPEN", inventory=[inv("med-a", 100.0, 5)]),
+            ph("PH-CLOSED", open_now=False, minutes=90, inventory=[inv("med-a", 10.0, 5)]),
+            ph("PH-OPEN", minutes=30, inventory=[inv("med-a", 100.0, 5)]),
         ],
+        weights=NO_SOFT_COSTS,
+    )
+    resp = run(p)
+    assert resp.diagnostics.eligible_pharmacies == 2
+    assert allocated(by_strategy(resp)["min_cost"]) == {"PH-CLOSED": {"med-a": 1}}
+
+
+def test_closed_pharmacy_whose_wait_exceeds_the_limit_is_excluded():
+    p = payload(
+        items=[item("med-a", 1, "Med A")],
+        pharmacies=[
+            ph("PH-CLOSED-LATE", open_now=False, minutes=300, inventory=[inv("med-a", 10.0, 5)]),
+            ph("PH-OPEN", minutes=30, inventory=[inv("med-a", 100.0, 5)]),
+        ],
+        max_minutes=240,
     )
     resp = run(p)
     assert allocated(by_strategy(resp)["min_cost"]) == {"PH-OPEN": {"med-a": 1}}
-    assert resp.diagnostics.eligible_pharmacies == 1
-    assert any(e.pharmacy_id == "PH-CLOSED" for e in resp.diagnostics.excluded)
+    excluded = {e.pharmacy_id: e.reason for e in resp.diagnostics.excluded}
+    assert "PH-CLOSED-LATE" in excluded and "300" in excluded["PH-CLOSED-LATE"]
 
 
 def test_unconfirmed_stock_loses_to_confirmed_stock_at_equal_price():
@@ -227,14 +247,15 @@ def test_one_unavailable_item_returns_infeasible_with_the_missing_quantity():
 def test_no_feasible_plan_when_no_pharmacy_can_serve():
     p = payload(
         items=[item("med-a", 1, "Med A")],
-        pharmacies=[ph("PH-1", open_now=False, inventory=[inv("med-a", 50.0, 5)])],
+        pharmacies=[ph("PH-1", minutes=600, inventory=[inv("med-a", 50.0, 5)])],
+        max_minutes=240,
     )
     resp = run(p)
 
     assert resp.status == "infeasible"
     assert resp.plans == []
     assert resp.missing[0].available == 0
-    assert "closed" in resp.reason or "cannot deliver" in resp.reason
+    assert "cannot deliver" in resp.reason
 
 
 def test_no_pharmacies_at_all_is_infeasible_not_an_error():

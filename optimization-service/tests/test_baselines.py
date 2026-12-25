@@ -81,23 +81,26 @@ def test_nearest_pharmacy_cannot_fulfil_a_split_prescription():
 
 
 def test_baselines_respect_the_same_eligibility_filter():
-    """A closed pharmacy is not a cheaper option for anybody, naive or not."""
+    """The baselines use the same rule as the engine: the time limit decides."""
     p = payload(
         items=[item("med-a", 1, "Med A")],
         pharmacies=[
-            ph("PH-CLOSED", open_now=False, inventory=[inv("med-a", 1.0, 5)]),
-            ph("PH-OPEN", inventory=[inv("med-a", 100.0, 5)]),
+            ph("PH-CLOSED", lat=30.06, lon=31.26, open_now=False, minutes=120, inventory=[inv("med-a", 1.0, 5)]),
+            ph("PH-OPEN", minutes=30, inventory=[inv("med-a", 100.0, 5)]),
+            ph("PH-TOO-SLOW", minutes=900, inventory=[inv("med-a", 1.0, 5)]),
         ],
+        max_minutes=240,
     )
     nearest, cheapest = _baselines(p)
     assert [a.pharmacy_id for a in nearest.allocations] == ["PH-OPEN"]
-    assert [a.pharmacy_id for a in cheapest.allocations] == ["PH-OPEN"]
+    assert [a.pharmacy_id for a in cheapest.allocations] == ["PH-CLOSED"]
 
 
 def test_baselines_report_no_plan_when_nothing_is_eligible():
     p = payload(
         items=[item("med-a", 1, "Med A")],
-        pharmacies=[ph("PH-CLOSED", open_now=False, inventory=[inv("med-a", 1.0, 5)])],
+        pharmacies=[ph("PH-SLOW", minutes=900, inventory=[inv("med-a", 1.0, 5)])],
+        max_minutes=240,
     )
     nearest, cheapest = _baselines(p)
     assert nearest.feasible is False and nearest.allocations == []
