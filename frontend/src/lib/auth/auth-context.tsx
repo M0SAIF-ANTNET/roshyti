@@ -33,6 +33,7 @@ export function homeForRole(role: Role | null): string {
   if (role === 'PHARMACY') return '/portal';
   if (role === 'ADMIN') return '/admin';
   if (role === 'DOCTOR') return '/doctor';
+  if (role === 'DELIVERY') return '/delivery';
   return '/dashboard';
 }
 
