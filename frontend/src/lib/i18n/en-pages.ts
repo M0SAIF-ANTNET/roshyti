@@ -370,4 +370,11 @@ export const enPages = {
   'form.CREAM': 'Cream',
   'form.DROPS': 'Drops',
   'checkout.testNote': 'No money is charged right now, and the order is not marked paid by a real provider.',
+  /* ---- production polish ---- */
+  'error.title': 'This page ran into a problem',
+  'error.body': 'Try again, and if it keeps happening tell us when it happened so we can look.',
+  'orders.reorder': 'Order the same thing again',
+  'orders.reordered': 'Items added to the basket',
+  'delivery.nextStop': 'Your next stop',
+  'delivery.nextStopHint': 'Finish this one first, then come back to the list.',
 } as const;

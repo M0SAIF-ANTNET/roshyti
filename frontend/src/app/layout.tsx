@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     images: ['/og-image.png'],
   },
   appleWebApp: { capable: true, title: 'روشيتي', statusBarStyle: 'default' },
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {

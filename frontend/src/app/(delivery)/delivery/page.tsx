@@ -137,6 +137,82 @@ function TaskCard({
   );
 }
 
+/** The one leg the courier should do next, with nothing else competing for the tap. */
+function NextStop({
+  task,
+  onPickup,
+  onDeliver,
+  busy,
+}: {
+  task: CourierDeliveryTask;
+  onPickup?: () => void;
+  onDeliver?: () => void;
+  busy: boolean;
+}) {
+  const { t } = useI18n();
+  const address = task.address;
+  const mapsHref = address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${address.latitude},${address.longitude}`)}`
+    : null;
+
+  return (
+    <section aria-labelledby="next-stop-heading" className="rounded-lg border-2 border-primary/25 bg-primary-soft/30 p-4 sm:p-5">
+      <p className="eyebrow">{t('delivery.nextStop')}</p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="next-stop-heading" className="numeric text-[17px] font-semibold" dir="ltr">
+          {task.orderNumber}
+        </h2>
+        <Badge variant="secondary">{t(`delivery.status.${task.status}` as DictKey)}</Badge>
+      </div>
+      <p className="mt-2 text-[12.5px] leading-relaxed text-foreground/80">
+        {task.pharmacy?.name ?? '—'}
+        {address ? ` -> ${address.line1}${address.district ? ` · ${address.district}` : ''}` : ''}
+      </p>
+      <p className="mt-1 text-[11.5px] text-muted-foreground">{t('delivery.nextStopHint')}</p>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {address && (
+          <Button asChild variant="outline">
+            <a href={`tel:${address.phone}`}>
+              <Phone />
+              {t('delivery.callPatient')}
+            </a>
+          </Button>
+        )}
+        {mapsHref && (
+          <Button asChild variant="outline">
+            <a href={mapsHref} target="_blank" rel="noreferrer">
+              <MapPin />
+              {t('delivery.openMaps')}
+            </a>
+          </Button>
+        )}
+      </div>
+
+      {onPickup && (
+        <Button className="mt-2 w-full" size="lg" loading={busy} onClick={onPickup}>
+          {t('delivery.pickup')}
+        </Button>
+      )}
+      {onDeliver && (
+        <ConfirmDialog
+          trigger={
+            <Button className="mt-2 w-full" size="lg" loading={busy}>
+              {t('delivery.deliver')}
+            </Button>
+          }
+          title={t('delivery.confirmDeliverTitle')}
+          description={t('delivery.confirmDeliverBody')}
+          confirmLabel={t('delivery.deliver')}
+          destructive={false}
+          onConfirm={onDeliver}
+          pending={busy}
+        />
+      )}
+    </section>
+  );
+}
+
 export default function DeliveryPage() {
   const { t } = useI18n();
   const board = useDeliveryTasks();
@@ -153,6 +229,7 @@ export default function DeliveryPage() {
   };
 
   const counts = board.data?.counts;
+  const nextTask = board.data?.assigned[0] ?? null;
 
   return (
     <div className="space-y-10">
@@ -164,6 +241,19 @@ export default function DeliveryPage() {
 
       {board.isLoading && <SkeletonList rows={3} />}
       {board.isError && <ErrorState error={board.error} onRetry={() => void board.refetch()} />}
+
+      {nextTask && (
+        <NextStop
+          task={nextTask}
+          busy={busy}
+          onPickup={
+            nextTask.status === 'ASSIGNED' || nextTask.status === 'PENDING'
+              ? () => void run(actions.pickup.mutateAsync(nextTask.id), t('delivery.pickedUp'))
+              : undefined
+          }
+          onDeliver={() => void run(actions.deliver.mutateAsync(nextTask.id), t('delivery.delivered'))}
+        />
+      )}
 
       {board.data && (
         <>

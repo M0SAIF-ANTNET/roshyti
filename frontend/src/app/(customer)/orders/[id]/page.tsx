@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { CreditCard, MapPin, Store } from 'lucide-react';
+import { CreditCard, MapPin, RotateCcw, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { ErrorState, PageHeader } from '@/components/common/states';
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api/base';
+import { addToBasket } from '@/lib/basket';
 import { useOrder, useOrderActions } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { translateOrderNote } from '@/lib/format/order-note';
@@ -50,6 +51,23 @@ export default function OrderDetailPage() {
   const payment = order.payments[0];
   const payable = order.paymentMethod !== 'CASH_ON_DELIVERY' && payment?.status !== 'PAID';
   const cancellable = !['CANCELLED', 'COMPLETED', 'PARTIALLY_FULFILLED'].includes(order.status);
+  const reorderable = !cancellable && order.items.length > 0;
+
+  /** One tap back into the basket: the same lines, the same quantities. */
+  const reorder = () => {
+    for (const item of order.items) {
+      addToBasket(
+        {
+          medicineId: item.medicineId,
+          label: item.nameSnapshot,
+          requiresPrescription: item.medicine?.requiresPrescription ?? false,
+        },
+        item.quantity,
+      );
+    }
+    toast.success(t('orders.reordered'));
+    router.push('/basket');
+  };
   const events = order.statusEvents;
 
   return (
@@ -61,6 +79,12 @@ export default function OrderDetailPage() {
         actions={
           <>
             <StatusBadge kind="ORDER" status={order.status} />
+            {reorderable && (
+              <Button variant="outline" onClick={reorder}>
+                <RotateCcw />
+                {t('orders.reorder')}
+              </Button>
+            )}
             {payable && (
               <Button
                 loading={actions.pay.isPending}

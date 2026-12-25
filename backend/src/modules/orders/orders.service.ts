@@ -574,7 +574,16 @@ export class OrdersService {
       include: {
         items: {
           include: {
-            medicine: { select: { id: true, brandName: true, genericName: true, strength: true, packSize: true } },
+            medicine: {
+              select: {
+                id: true,
+                brandName: true,
+                genericName: true,
+                strength: true,
+                packSize: true,
+                requiresPrescription: true,
+              },
+            },
           },
         },
         allocations: {

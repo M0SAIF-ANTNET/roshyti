@@ -431,7 +431,14 @@ export interface OrderItem {
   quantity: number;
   unitPrice: string;
   lineTotal: string;
-  medicine?: { id: string; brandName: string; genericName: string; strength: string; packSize: string };
+  medicine?: {
+    id: string;
+    brandName: string;
+    genericName: string;
+    strength: string;
+    packSize: string;
+    requiresPrescription?: boolean;
+  };
 }
 
 export interface PharmacyOrderAllocation {

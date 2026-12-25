@@ -531,4 +531,11 @@ export const arPages = {
   'form.CREAM': 'كريم',
   'form.DROPS': 'قطرة',
   'checkout.testNote': 'مفيش أي فلوس بتتخصم دلوقتي، والطلب مش هيتحسب مدفوع عند مزوّد دفع حقيقي.',
+  /* ---- production polish ---- */
+  'error.title': 'حصلت مشكلة في الصفحة دي',
+  'error.body': 'جرّب تاني، ولو المشكلة فضلت ابعتلنا وقتها وهنراجعها.',
+  'orders.reorder': 'اطلب نفس الطلب تاني',
+  'orders.reordered': 'الأصناف اتضافت للسلة',
+  'delivery.nextStop': 'مشوارك الجاي',
+  'delivery.nextStopHint': 'خلّص المهمة دي الأول، وبعدها ارجع للقائمة.',
 } as const;
