@@ -25,7 +25,12 @@ export default function PortalOrdersPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader eyebrow={t('portal.title')} title={t('portal.orders')} subtitle={t('portal.subtitle')} />
+      <PageHeader
+        eyebrow={t('portal.title')}
+        titleClassName="title-2"
+        title={t('portal.orders')}
+        subtitle={t('portal.subtitle')}
+      />
 
       <div
         role="group"

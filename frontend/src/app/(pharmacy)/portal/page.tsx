@@ -63,6 +63,7 @@ export default function PortalOverviewPage() {
     <div className="space-y-10">
       <PageHeader
         eyebrow={t('portal.title')}
+        titleClassName="title-2"
         title={data.name}
         subtitle={`${[data.district, data.city].filter(Boolean).join(' · ')} · ${t('portal.license')}: ${data.licenseNumber}`}
         actions={

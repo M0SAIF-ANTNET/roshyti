@@ -93,6 +93,7 @@ export default function InventoryPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow={t('portal.title')}
+        titleClassName="title-2"
         title={t('portal.inventory')}
         subtitle={t('portal.subtitle')}
         actions={
