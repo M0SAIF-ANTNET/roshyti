@@ -49,6 +49,9 @@ export const metadata: Metadata = {
   },
   appleWebApp: { capable: true, title: 'روشيتي', statusBarStyle: 'default' },
   robots: { index: true, follow: true },
+  // The commit this build came from, so a deploy can be proved from the served
+  // HTML instead of guessed from a timestamp.
+  other: { 'app-build': (process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7) },
 };
 
 export const viewport: Viewport = {
@@ -66,9 +69,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ar" dir="rtl" className={plexArabic.variable} suppressHydrationWarning>
       <head>
-        {/* The commit this build came from, so a deploy can be proved from the
-            served HTML instead of guessed from a timestamp. */}
-        <meta name="app-build" content={(process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7)} />
         <script
           dangerouslySetInnerHTML={{
             __html: `window.__ROSHYTI_ENV__=${JSON.stringify({ apiUrl }).replace(/</g, '\\u003c')};`,
