@@ -4,7 +4,7 @@ import { RoleName } from '@prisma/client';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AuthenticatedUser } from '../../common/types';
-import { CancelOrderDto, CreateOrderDto, OrderListQueryDto } from './dto/order.dto';
+import { CancelOrderDto, CreateOrderDto, CreateStoreOrderDto, OrderListQueryDto } from './dto/order.dto';
 import { OrdersService } from './orders.service';
 
 @ApiTags('orders')
@@ -18,6 +18,12 @@ export class OrdersController {
   @ApiOperation({ summary: 'Create an order from a chosen fulfillment plan (reserves stock atomically)' })
   create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateOrderDto) {
     return this.orders.create(user, dto);
+  }
+
+  @Post('store')
+  @ApiOperation({ summary: 'Place an order from one pharmacy store page (reserves stock atomically)' })
+  createFromStore(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateStoreOrderDto) {
+    return this.orders.createFromStore(user, dto);
   }
 
   @Get()

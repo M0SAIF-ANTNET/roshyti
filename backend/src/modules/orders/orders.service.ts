@@ -31,8 +31,8 @@ import { InventoryService } from '../inventory/inventory.service';
 import { PrescriptionCoverageService } from '../prescriptions/prescription-coverage.service';
 import { PlatformConfigService } from '../platform/platform-config.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { CancelOrderDto, CreateOrderDto, OrderListQueryDto } from './dto/order.dto';
-import { MockPaymentProvider } from './mock-payment.provider';
+import { CancelOrderDto, CreateOrderDto, CreateStoreOrderDto, OrderListQueryDto } from './dto/order.dto';
+import { PaymentsService } from '../payments/payments.service';
 import { canPatientCancel, canTransition, findTransitionPath, isTerminal } from './order-state.machine';
 
 @Injectable()
@@ -43,7 +43,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly inventory: InventoryService,
     private readonly notifications: NotificationsService,
-    private readonly payments: MockPaymentProvider,
+    private readonly payments: PaymentsService,
     private readonly audit: AuditService,
     private readonly platformConfig: PlatformConfigService,
     private readonly coverage: PrescriptionCoverageService,
@@ -282,10 +282,14 @@ export class OrdersService {
       return created;
     });
 
-    // Card payments are charged only after the reservation is safely committed.
-    let paymentResult: { paid: boolean; reference?: string; error?: string } = { paid: false };
+    // Card and wallet payments are charged only after the reservation is safely
+    // committed. With a live gateway the order stays unpaid here and is settled
+    // by the gateway's signed callback, never by this method.
+    let paymentResult: { paid: boolean; reference?: string; error?: string; pending?: boolean } = { paid: false };
     if (dto.paymentMethod !== PaymentMethod.CASH_ON_DELIVERY) {
-      paymentResult = await this.chargeMock(order.id);
+      paymentResult = this.payments.testMode
+        ? await this.chargeMock(order.id)
+        : { paid: false, pending: true };
     }
 
     await this.notifications.notify(
@@ -315,6 +319,229 @@ export class OrdersService {
       entityType: 'Order',
       entityId: order.id,
       metadata: { orderNumber: order.orderNumber, total: priced.totalCost.toFixed(2), planId: plan.id },
+    });
+
+    return { ...(await this.findOne(user, order.id)), payment: paymentResult };
+  }
+
+  /**
+   * An order placed straight from a pharmacy's public store page.
+   *
+   * Same guarantees as the plan path - one transaction, reserved stock, the
+   * prescription rule re-checked - but there is no optimizer and no plan: the
+   * patient picked this pharmacy and these lines, so the order carries exactly
+   * one allocation.
+   */
+  async createFromStore(user: AuthenticatedUser, dto: CreateStoreOrderDto) {
+    const pharmacy = await this.prisma.pharmacy.findFirst({ where: { id: dto.pharmacyId, status: 'APPROVED' } });
+    if (!pharmacy) throw new NotFoundException('Pharmacy not found');
+
+    if (dto.fulfillmentMethod === FulfillmentMethod.DELIVERY && !pharmacy.supportsDelivery) {
+      throw new ConflictException('This pharmacy does not deliver; choose pickup');
+    }
+    if (dto.fulfillmentMethod === FulfillmentMethod.PICKUP && !pharmacy.supportsPickup) {
+      throw new ConflictException('This pharmacy does not take pickup orders; choose delivery');
+    }
+
+    const address = dto.addressId
+      ? await this.prisma.address.findFirst({ where: { id: dto.addressId, customerProfile: { userId: user.id } } })
+      : null;
+    if (dto.addressId && !address) throw new NotFoundException('Delivery address not found');
+    if (dto.fulfillmentMethod === FulfillmentMethod.DELIVERY && !address) {
+      throw new BadRequestException('A delivery address is required for a delivery order');
+    }
+
+    // One line per medicine: a patient who taps add twice gets two units, not two lines.
+    const wanted = new Map<string, number>();
+    for (const item of dto.items) {
+      wanted.set(item.medicineId, Math.min(99, (wanted.get(item.medicineId) ?? 0) + item.quantity));
+    }
+
+    const rows = await this.prisma.inventory.findMany({
+      where: { pharmacyId: pharmacy.id, medicineId: { in: [...wanted.keys()] } },
+      include: { medicine: true },
+    });
+    const byMedicine = new Map(rows.map((row) => [row.medicineId, row]));
+    const missing = [...wanted.keys()].filter((medicineId) => !byMedicine.has(medicineId));
+    if (missing.length > 0) {
+      throw new ConflictException({
+        message: 'Some medicines in this basket are no longer listed by this pharmacy',
+        missingMedicineIds: missing,
+      });
+    }
+
+    const lines: PricedLine[] = [];
+    const rxLines: { medicineId: string; name: string; requiresPrescription: true }[] = [];
+    for (const [medicineId, quantity] of wanted) {
+      const row = byMedicine.get(medicineId)!;
+      if (!row.medicine.isActive) {
+        throw new ConflictException(`${row.medicine.brandName} is no longer available in the catalogue`);
+      }
+      lines.push({
+        pharmacyId: pharmacy.id,
+        medicineId,
+        inventoryId: row.id,
+        quantity,
+        unitPrice: Number(row.price),
+      });
+      if (row.medicine.requiresPrescription) {
+        rxLines.push({
+          medicineId,
+          name: `${row.medicine.brandName} ${row.medicine.strength}`.trim(),
+          requiresPrescription: true,
+        });
+      }
+    }
+
+    // A store basket never carries a prescription, so every prescription-only
+    // line blocks here with the same message the plan checkout uses.
+    const blocking = blockingPrescriptionMedicines(rxLines, null);
+    if (blocking.length > 0) {
+      throw new BadRequestException({
+        message: blockingMessage(blocking),
+        blockingMedicines: blocking,
+        prescriptionCheck: 'MISSING',
+      });
+    }
+
+    const distanceKm = address
+      ? haversineKm(
+          { latitude: address.latitude, longitude: address.longitude },
+          { latitude: pharmacy.latitude, longitude: pharmacy.longitude },
+        )
+      : 0;
+
+    const priced = pricePlan(lines, {
+      fulfillmentMethod: dto.fulfillmentMethod,
+      deliveryFeeByPharmacy: {
+        [pharmacy.id]: dto.fulfillmentMethod === FulfillmentMethod.DELIVERY ? Number(pharmacy.deliveryFee) : 0,
+      },
+      distanceKmByPharmacy: { [pharmacy.id]: distanceKm },
+      splitPenaltyPerExtraPharmacy: 0,
+      timePenaltyPerMinute: 0,
+      transportationCostPerKm: appConfig.transportationCostPerKm,
+      estimatedDeliveryMinutes: pharmacy.avgPreparationMinutes,
+    });
+
+    const order = await this.prisma.$transaction(async (tx) => {
+      const orderNumber = await this.nextOrderNumber(tx);
+      const created = await tx.order.create({
+        data: {
+          orderNumber,
+          patientId: user.id,
+          origin: OrderOrigin.DIRECT_PURCHASE,
+          prescriptionId: null,
+          planId: null,
+          status: OrderStatus.PENDING_CONFIRMATION,
+          fulfillmentMethod: dto.fulfillmentMethod,
+          paymentMethod: dto.paymentMethod,
+          addressId: address?.id ?? null,
+          subtotal: priced.medicineCost,
+          deliveryFees: priced.deliveryCost,
+          transportationCost: priced.transportationCost,
+          penalties: new Prisma.Decimal(0),
+          totalAmount: priced.totalCost,
+          estimatedDeliveryMinutes: pharmacy.avgPreparationMinutes,
+          notes: dto.notes ?? null,
+        },
+      });
+
+      await tx.orderItem.createMany({
+        data: lines.map((line, index) => ({
+          orderId: created.id,
+          medicineId: line.medicineId,
+          nameSnapshot: (() => {
+            const medicine = byMedicine.get(line.medicineId)!.medicine;
+            return `${medicine.brandName} ${medicine.strength} (${medicine.packSize})`;
+          })(),
+          quantity: line.quantity,
+          unitPrice: line.unitPrice,
+          lineTotal: priced.lineTotals[index].lineTotal,
+        })),
+      });
+
+      const allocation = await tx.pharmacyOrderAllocation.create({
+        data: {
+          orderId: created.id,
+          pharmacyId: pharmacy.id,
+          status: AllocationStatus.PENDING_CONFIRMATION,
+          subtotal: priced.medicineCost,
+          deliveryFee: priced.deliveryCost,
+          estimatedReadyMinutes: pharmacy.avgPreparationMinutes,
+        },
+      });
+
+      await tx.payment.create({
+        data: {
+          orderId: created.id,
+          method: dto.paymentMethod,
+          status: PaymentStatus.PENDING,
+          amount: priced.totalCost,
+          provider: dto.paymentMethod === PaymentMethod.CASH_ON_DELIVERY ? 'cash' : 'mock',
+        },
+      });
+
+      await tx.orderStatusEvent.create({
+        data: {
+          orderId: created.id,
+          fromStatus: null,
+          toStatus: OrderStatus.PENDING_CONFIRMATION,
+          actorUserId: user.id,
+          actorRole: RoleName.PATIENT,
+          note: 'Order placed from the pharmacy store page',
+        },
+      });
+
+      await this.inventory.reserveLines(
+        tx,
+        lines.map((line) => ({
+          inventoryId: line.inventoryId as string,
+          quantity: line.quantity,
+          prescriptionItemId: null,
+        })),
+        { orderId: created.id, allocationIdByPharmacy: new Map([[pharmacy.id, allocation.id]]), actorUserId: user.id },
+      );
+
+      return created;
+    });
+
+    let paymentResult: { paid: boolean; reference?: string; error?: string; pending?: boolean } = { paid: false };
+    if (dto.paymentMethod !== PaymentMethod.CASH_ON_DELIVERY) {
+      paymentResult = this.payments.testMode
+        ? await this.chargeMock(order.id)
+        : { paid: false, pending: true };
+    }
+
+    await this.notifications.notify(
+      user.id,
+      NotificationType.ORDER_UPDATE,
+      'Order placed',
+      `Order ${order.orderNumber} is waiting for pharmacy confirmation.`,
+      { orderId: order.id },
+    );
+    const staff = await this.prisma.pharmacyStaff.findMany({ where: { pharmacyId: pharmacy.id }, select: { userId: true } });
+    for (const member of staff) {
+      await this.notifications.notify(
+        member.userId,
+        NotificationType.ORDER_UPDATE,
+        'New order to confirm',
+        `Order ${order.orderNumber} needs your confirmation.`,
+        { orderId: order.id },
+      );
+    }
+
+    await this.audit.log({
+      actorUserId: user.id,
+      actorRole: RoleName.PATIENT,
+      action: 'order.created',
+      entityType: 'Order',
+      entityId: order.id,
+      metadata: {
+        orderNumber: order.orderNumber,
+        total: priced.totalCost.toFixed(2),
+        source: 'store',
+        pharmacyId: pharmacy.id,
+      },
     });
 
     return { ...(await this.findOne(user, order.id)), payment: paymentResult };
@@ -431,7 +658,11 @@ export class OrdersService {
 
     const paid = await this.prisma.payment.findMany({ where: { orderId: order.id, status: PaymentStatus.PAID } });
     for (const payment of paid) {
-      const refund = await this.payments.refund(payment.providerReference ?? payment.id, payment.amount.toFixed(2));
+      const refund = await this.payments.refund(
+        payment.provider,
+        payment.providerReference ?? payment.id,
+        payment.amount.toFixed(2),
+      );
       if (refund.success) {
         await this.prisma.payment.update({ where: { id: payment.id }, data: { status: PaymentStatus.REFUNDED } });
       }
@@ -485,6 +716,9 @@ export class OrdersService {
       throw new ConflictException('This order is cash on delivery; nothing is charged online');
     }
     if (isTerminal(order.status)) throw new ConflictException(`Order is ${order.status}`);
+    if (!this.payments.testMode) {
+      throw new ConflictException('This order is settled on the payment gateway; start the checkout from the order page');
+    }
     const result = await this.chargeMock(order.id);
     if (result.paid && order.status === OrderStatus.PAYMENT_PENDING) {
       await this.prisma.order.update({ where: { id: order.id }, data: { status: OrderStatus.PROCESSING } });

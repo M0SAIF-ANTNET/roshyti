@@ -31,6 +31,7 @@ export const qk = {
   medicine: (id: string) => ['medicine', id] as const,
   availability: (id: string) => ['medicine', id, 'availability'] as const,
   pharmacies: (params: PharmacySearchParams) => ['pharmacies', params] as const,
+  pharmacyStore: (id: string, params: { q?: string; page?: number }) => ['pharmacy', 'store', id, params] as const,
   prescriptions: (params: { page?: number; status?: string }) => ['prescriptions', params] as const,
   prescription: (id: string) => ['prescription', id] as const,
   optimization: (id: string) => ['optimization', id] as const,
@@ -204,8 +205,37 @@ export function useOrderActions(id: string) {
   return { cancel, pay };
 }
 
-export function useAddresses() {
-  return useQuery({ queryKey: qk.addresses, queryFn: () => customersApi.addresses() });
+export function useAddresses(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: qk.addresses,
+    queryFn: () => customersApi.addresses(),
+    enabled: options.enabled ?? true,
+  });
+}
+
+/** The public storefront of one pharmacy: profile plus what it has in stock. */
+export function usePharmacyStore(id: string, params: { q?: string; page?: number; limit?: number } = {}) {
+  return useQuery({
+    queryKey: qk.pharmacyStore(id, params),
+    queryFn: () => pharmaciesApi.store(id, params),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** An order placed from one pharmacy's store page (no optimizer, no plan). */
+export function useStoreOrder() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: {
+      pharmacyId: string;
+      items: { medicineId: string; quantity: number }[];
+      fulfillmentMethod: 'PICKUP' | 'DELIVERY';
+      addressId?: string;
+      paymentMethod: string;
+      notes?: string;
+    }) => ordersApi.createFromStore(input),
+    onSuccess: () => invalidate([['orders']]),
+  });
 }
 
 export function useAddressMutations() {

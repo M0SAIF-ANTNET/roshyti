@@ -1,6 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { OrderStatus, PaymentMethod } from '@prisma/client';
-import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { FulfillmentMethod, OrderStatus, PaymentMethod } from '@prisma/client';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
 
 export class CreateOrderDto {
@@ -9,6 +23,56 @@ export class CreateOrderDto {
   planId!: string;
 
   @ApiPropertyOptional({ format: 'uuid', description: 'Defaults to the address used for the optimization request' })
+  @IsOptional()
+  @IsUUID()
+  addressId?: string;
+
+  @ApiProperty({ enum: PaymentMethod, default: PaymentMethod.CASH_ON_DELIVERY })
+  @IsEnum(PaymentMethod)
+  paymentMethod!: PaymentMethod;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+}
+
+export class StoreOrderItemDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  medicineId!: string;
+
+  @ApiProperty({ example: 1, minimum: 1, maximum: 99 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(99)
+  quantity!: number;
+}
+
+/**
+ * An order placed from one pharmacy's public store page: no optimizer, no plan,
+ * one pharmacy and the lines the patient picked there.
+ */
+export class CreateStoreOrderDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  pharmacyId!: string;
+
+  @ApiProperty({ type: [StoreOrderItemDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => StoreOrderItemDto)
+  items!: StoreOrderItemDto[];
+
+  @ApiProperty({ enum: FulfillmentMethod })
+  @IsEnum(FulfillmentMethod)
+  fulfillmentMethod!: FulfillmentMethod;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Required when the order is delivered' })
   @IsOptional()
   @IsUUID()
   addressId?: string;

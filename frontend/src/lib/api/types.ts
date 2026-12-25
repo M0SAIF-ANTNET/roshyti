@@ -847,3 +847,49 @@ export interface DeliveryTaskBoard {
   delivered: CourierDeliveryTask[];
   counts: { assigned: number; available: number; delivered: number };
 }
+
+/* --------------------------------------------------------- pharmacy store */
+
+/** One line of a pharmacy's public storefront catalogue. */
+export interface StoreCatalogueRow {
+  inventoryId: string;
+  medicineId: string;
+  brandName: string;
+  genericName: string;
+  activeIngredient: string;
+  strength: string;
+  dosageForm: DosageForm;
+  packSize: string;
+  manufacturer: string;
+  requiresPrescription: boolean;
+  price: string;
+  available: number;
+  isSimulated: boolean;
+}
+
+export interface StorePharmacy {
+  id: string;
+  name: string;
+  city: string;
+  district: string | null;
+  addressLine: string;
+  phone: string;
+  latitude: string;
+  longitude: string;
+  deliveryFee: string;
+  deliveryRadiusKm: string;
+  supportsDelivery: boolean;
+  supportsPickup: boolean;
+  avgPreparationMinutes: number;
+  rating: string | null;
+  isSimulated: boolean;
+  isOpenNow: boolean;
+  opensInMinutes: number;
+  operatingHours: OperatingHour[];
+}
+
+export interface PharmacyStore {
+  pharmacy: StorePharmacy;
+  data: StoreCatalogueRow[];
+  meta: PageMeta;
+}

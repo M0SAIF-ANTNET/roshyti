@@ -19,8 +19,8 @@ import { isZeroMoney } from '@/lib/format/money';
 
 const METHODS = [
   { value: 'CASH_ON_DELIVERY', labelKey: 'checkout.cod', hintKey: 'checkout.codHint', icon: Banknote },
-  { value: 'MOCK_CARD', labelKey: 'checkout.card', hintKey: 'checkout.cardHint', icon: CreditCard },
-  { value: 'MOCK_WALLET', labelKey: 'checkout.wallet', hintKey: 'checkout.walletHint', icon: Wallet },
+  { value: 'MOCK_CARD', labelKey: 'checkout.card', hintKey: 'checkout.cardTestHint', icon: CreditCard },
+  { value: 'MOCK_WALLET', labelKey: 'checkout.wallet', hintKey: 'checkout.walletTestHint', icon: Wallet },
 ] as const;
 
 export default function CheckoutPage() {
@@ -162,6 +162,12 @@ export default function CheckoutPage() {
                 </label>
               ))}
             </RadioGroup>
+
+            {paymentMethod !== 'CASH_ON_DELIVERY' && (
+              <p className="mt-3 rounded-md border border-warning/35 bg-warning-soft/60 px-3 py-2 text-[11.5px] leading-relaxed text-foreground/80">
+                <span className="font-medium">{t('checkout.testBadge')}</span> · {t('checkout.testNote')}
+              </p>
+            )}
 
             <div className="mt-5">
               <Labeled label={t('checkout.notes')} htmlFor="notes">

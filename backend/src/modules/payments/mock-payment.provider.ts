@@ -1,28 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { PaymentMethod } from '@prisma/client';
+import { ChargeRequest, ChargeResult, PaymentProvider } from './payment.types';
 
-export interface ChargeRequest {
-  orderId: string;
-  amount: string;
-  currency: string;
-  method: PaymentMethod;
-}
-
-export interface ChargeResult {
-  success: boolean;
-  provider: string;
-  reference: string;
-  failureReason?: string;
-}
+export type { ChargeRequest, ChargeResult } from './payment.types';
 
 /**
- * Payment provider abstraction. V1 ships one mock implementation; a real
- * gateway implements the same interface. No card number, CVV or expiry is ever
- * accepted, stored or logged - the mock charges a tokenised method only.
+ * The test-mode provider. It answers like a gateway so the whole flow can be
+ * exercised without keys, and it is only ever reached when no real provider is
+ * configured. No card number, CVV or expiry is accepted, stored or logged.
  */
 @Injectable()
-export class MockPaymentProvider {
+export class MockPaymentProvider implements PaymentProvider {
+  readonly name = 'mock';
   private readonly logger = new Logger(MockPaymentProvider.name);
 
   async charge(request: ChargeRequest): Promise<ChargeResult> {

@@ -17,6 +17,7 @@ import { MedicinesModule } from './modules/medicines/medicines.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OptimizationModule } from './modules/optimization/optimization.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { PharmaciesModule } from './modules/pharmacies/pharmacies.module';
 import { PharmacyPortalModule } from './modules/pharmacy-portal/pharmacy-portal.module';
 import { PlatformModule } from './modules/platform/platform.module';
@@ -40,6 +41,7 @@ import { PrismaModule } from './prisma/prisma.module';
     DoctorsModule,
     OptimizationModule,
     OrdersModule,
+    PaymentsModule,
     PharmacyPortalModule,
     DeliveryModule,
     AdminModule,

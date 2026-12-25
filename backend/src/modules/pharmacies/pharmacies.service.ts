@@ -3,7 +3,8 @@ import { FulfillmentMethod, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { haversineKm } from '../../common/utils/geo';
 import { PharmacyContextService } from './pharmacy-context.service';
-import { OperatingHourDto, PharmacyListQueryDto, UpdatePharmacyDto } from './dto/pharmacy.dto';
+import { OperatingHourDto, PharmacyListQueryDto, PharmacyStoreQueryDto, UpdatePharmacyDto } from './dto/pharmacy.dto';
+import { buildMeta, pageArgs } from '../../common/dto/pagination.dto';
 import { defaultOperatingHours, isOpenAt, minutesUntilOpen } from './operating-hours';
 
 @Injectable()
@@ -90,6 +91,89 @@ export class PharmaciesService {
       ...pharmacy,
       isOpenNow: isOpenAt(pharmacy.operatingHours, now),
       opensInMinutes: minutesUntilOpen(pharmacy.operatingHours, now),
+    };
+  }
+
+  /**
+   * Public storefront for one pharmacy: its profile plus the catalogue it can
+   * actually hand over today. No account and no prescription needed to look, so a
+   * pharmacy can share one link with its own customers.
+   */
+  async store(id: string, query: PharmacyStoreQueryDto) {
+    const pharmacy = await this.prisma.pharmacy.findFirst({
+      where: { id, status: 'APPROVED' },
+      include: { operatingHours: { orderBy: [{ dayOfWeek: 'asc' }, { openMinute: 'asc' }] } },
+    });
+    if (!pharmacy) throw new NotFoundException('Pharmacy not found');
+
+    const { skip, take, page, limit } = pageArgs(query);
+    const term = query.q?.trim();
+    const medicineWhere: Prisma.MedicineWhereInput = { isActive: true };
+    if (query.otcOnly) medicineWhere.requiresPrescription = false;
+    if (term) {
+      medicineWhere.OR = [
+        { brandName: { contains: term, mode: 'insensitive' } },
+        { genericName: { contains: term, mode: 'insensitive' } },
+        { activeIngredient: { contains: term, mode: 'insensitive' } },
+        { manufacturer: { contains: term, mode: 'insensitive' } },
+      ];
+    }
+
+    const where: Prisma.InventoryWhereInput = {
+      pharmacyId: pharmacy.id,
+      quantity: { gt: 0 },
+      medicine: medicineWhere,
+    };
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.inventory.findMany({
+        where,
+        skip,
+        take,
+        orderBy: [{ medicine: { brandName: 'asc' } }],
+        include: { medicine: true },
+      }),
+      this.prisma.inventory.count({ where }),
+    ]);
+
+    const now = new Date();
+    return {
+      pharmacy: {
+        id: pharmacy.id,
+        name: pharmacy.name,
+        city: pharmacy.city,
+        district: pharmacy.district,
+        addressLine: pharmacy.addressLine,
+        phone: pharmacy.phone,
+        latitude: pharmacy.latitude,
+        longitude: pharmacy.longitude,
+        deliveryFee: pharmacy.deliveryFee,
+        deliveryRadiusKm: pharmacy.deliveryRadiusKm,
+        supportsDelivery: pharmacy.supportsDelivery,
+        supportsPickup: pharmacy.supportsPickup,
+        avgPreparationMinutes: pharmacy.avgPreparationMinutes,
+        rating: pharmacy.rating,
+        isSimulated: pharmacy.isSimulated,
+        isOpenNow: isOpenAt(pharmacy.operatingHours, now),
+        opensInMinutes: minutesUntilOpen(pharmacy.operatingHours, now),
+        operatingHours: pharmacy.operatingHours,
+      },
+      data: rows.map((row) => ({
+        inventoryId: row.id,
+        medicineId: row.medicineId,
+        brandName: row.medicine.brandName,
+        genericName: row.medicine.genericName,
+        activeIngredient: row.medicine.activeIngredient,
+        strength: row.medicine.strength,
+        dosageForm: row.medicine.dosageForm,
+        packSize: row.medicine.packSize,
+        manufacturer: row.medicine.manufacturer,
+        requiresPrescription: row.medicine.requiresPrescription,
+        price: row.price,
+        available: Math.max(0, row.quantity - row.reservedQuantity),
+        isSimulated: row.medicine.isSimulated,
+      })),
+      meta: buildMeta(total, page, limit),
     };
   }
 

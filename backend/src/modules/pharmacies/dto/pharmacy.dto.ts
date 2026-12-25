@@ -18,6 +18,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
 
 export class PharmacyListQueryDto {
   @ApiPropertyOptional({ description: 'Free text over name, city, district' })
@@ -61,6 +62,20 @@ export class PharmacyListQueryDto {
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   openNow?: boolean;
+}
+
+export class PharmacyStoreQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ description: 'Free text over brand name, generic name, strength and manufacturer' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+
+  @ApiPropertyOptional({ description: 'Only medicines that can be bought without a prescription' })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  otcOnly?: boolean;
 }
 
 export class UpdatePharmacyDto {

@@ -1,6 +1,6 @@
 'use client';
 
-import { FileUp, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { FileUp, History, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, FieldError, Labeled, PageHeader } from '@/compo
 import { Money } from '@/components/common/money';
 import { Pagination } from '@/components/common/pagination';
 import { MedicinePicker } from '@/components/prescriptions/medicine-picker';
+import { QuickAddDialog } from '@/components/pharmacy/quick-add-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -40,6 +41,7 @@ export default function InventoryPage() {
   const actions = useInventoryActions();
 
   const [addOpen, setAddOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [medicineId, setMedicineId] = useState('');
   const [medicineName, setMedicineName] = useState('');
   const [quantity, setQuantity] = useState('10');
@@ -95,6 +97,10 @@ export default function InventoryPage() {
         subtitle={t('portal.subtitle')}
         actions={
           <>
+            <Button variant="secondary" onClick={() => setQuickOpen(true)}>
+              <Sparkles />
+              {t('portal.quickAdd')}
+            </Button>
             <Dialog open={importOpen} onOpenChange={(open) => { setImportOpen(open); if (!open) setImportResult(null); }}>
               <DialogTrigger asChild>
                 <Button variant="outline">
@@ -204,6 +210,13 @@ export default function InventoryPage() {
             </Dialog>
           </>
         }
+      />
+
+      <QuickAddDialog
+        open={quickOpen}
+        onOpenChange={setQuickOpen}
+        onCreate={(line) => actions.create.mutateAsync(line)}
+        onFinished={() => void query.refetch()}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">

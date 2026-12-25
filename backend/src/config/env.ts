@@ -96,4 +96,30 @@ export const appConfig = {
   get timePenaltyPerMinute(): number {
     return envFloat('TIME_PENALTY_PER_MINUTE', 0.5);
   },
+
+  /* ------------------------------------------------------------- payments */
+
+  /** Paymob (Accept) credentials. Without them the platform runs in test mode. */
+  get paymobApiKey(): string {
+    return env('PAYMOB_API_KEY');
+  },
+  get paymobHmacSecret(): string {
+    return env('PAYMOB_HMAC_SECRET');
+  },
+  get paymobIntegrationIdCard(): string {
+    return env('PAYMOB_INTEGRATION_ID_CARD');
+  },
+  get paymobIntegrationIdWallet(): string {
+    return env('PAYMOB_INTEGRATION_ID_WALLET');
+  },
+  get paymobIframeId(): string {
+    return env('PAYMOB_IFRAME_ID');
+  },
+  get paymobBaseUrl(): string {
+    return env('PAYMOB_BASE_URL', 'https://accept.paymob.com/api');
+  },
+  /** Public web origin, used for gateway return URLs and shareable store links. */
+  get publicWebUrl(): string {
+    return env('PUBLIC_WEB_URL', this.corsOrigins[0] ?? 'http://localhost:3000');
+  },
 };

@@ -33,6 +33,7 @@ import type {
   PharmacyAllocationListItem,
   PharmacyOrderDetail,
   PharmacyProfile,
+  PharmacyStore,
   PharmacySummary,
   Prescription,
   PrescriptionCheckResult,
@@ -190,6 +191,9 @@ export const pharmaciesApi = {
   list: (params: PharmacySearchParams) =>
     apiFetch<{ data: PharmacySummary[]; meta: { total: number } }>('/pharmacies', { query: { ...params }, auth: false }),
   findOne: (id: string) => apiFetch<PharmacySummary & { operatingHours: OperatingHour[] }>(`/pharmacies/${id}`, { auth: false }),
+  /** Public storefront: the pharmacy plus the catalogue it has in stock. */
+  store: (id: string, params: { q?: string; page?: number; limit?: number; otcOnly?: boolean } = {}) =>
+    apiFetch<PharmacyStore>(`/pharmacies/${id}/store`, { query: { ...params }, auth: false }),
   mine: () => apiFetch<PharmacyProfile>('/pharmacies/me'),
   updateMine: (input: Record<string, unknown>) => apiFetch<PharmacyProfile>('/pharmacies/me', { method: 'PATCH', body: input }),
   hours: () => apiFetch<OperatingHour[]>('/pharmacies/me/hours'),
@@ -296,6 +300,14 @@ export const optimizationApi = {
 export const ordersApi = {
   create: (input: { planId: string; addressId?: string; paymentMethod: string; notes?: string }) =>
     apiFetch<CreateOrderResult>('/orders', { method: 'POST', body: input }),
+  createFromStore: (input: {
+    pharmacyId: string;
+    items: { medicineId: string; quantity: number }[];
+    fulfillmentMethod: 'PICKUP' | 'DELIVERY';
+    addressId?: string;
+    paymentMethod: string;
+    notes?: string;
+  }) => apiFetch<CreateOrderResult>('/orders/store', { method: 'POST', body: input }),
   list: (params: { page?: number; limit?: number; status?: OrderStatus | '' }) =>
     apiFetch<Paginated<Order>>('/orders', { query: { ...params } }),
   findOne: (id: string) => apiFetch<Order>(`/orders/${id}`),

@@ -1,11 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle, ArrowRight, Package, Pill, Store } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Copy, Package, Pill, Store } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { ErrorState, PageHeader } from '@/components/common/states';
 import { Money } from '@/components/common/money';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMyPharmacy, usePortalOrders } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
@@ -115,6 +118,8 @@ export default function PortalOverviewPage() {
         ))}
       </div>
 
+      <StoreLinkCard pharmacyId={data.id} />
+
       <section aria-labelledby="recent-orders-heading">
         <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
           <h2 id="recent-orders-heading" className="title-2">
@@ -165,5 +170,74 @@ export default function PortalOverviewPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+/**
+ * The pharmacy's public storefront link.
+ *
+ * It is the same page a stranger lands on from a WhatsApp message, so the
+ * pharmacy owns it: one tap copies the exact URL, one opens it as a patient
+ * would see it.
+ */
+function StoreLinkCard({ pharmacyId }: { pharmacyId: string }) {
+  const { t } = useI18n();
+  const [url, setUrl] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setUrl(`${window.location.origin}/store/${pharmacyId}`);
+  }, [pharmacyId]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      toast.success(t('store.linkCopied'));
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error(t('errors.unknown'));
+    }
+  };
+
+  return (
+    <section
+      aria-labelledby="store-link-heading"
+      className="rounded-lg border border-border bg-card p-5"
+    >
+      <div className="flex items-start gap-3">
+        <span className="rounded-pill bg-primary-soft p-2 text-primary">
+          <Store className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="store-link-heading" className="title-3">
+            {t('store.portalTitle')}
+          </h2>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{t('store.portalHint')}</p>
+
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <code
+              dir="ltr"
+              className="min-w-0 flex-1 truncate rounded-md border border-border bg-muted/40 px-3 py-2 text-[12px] text-foreground/80"
+            >
+              {url || ' '}
+            </code>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => void copy()} disabled={!url}>
+                {copied ? <Check /> : <Copy />}
+                {t('store.portalCopy')}
+              </Button>
+              {url && (
+                <Button asChild size="sm">
+                  <a href={url} target="_blank" rel="noreferrer">
+                    {t('store.portalOpen')}
+                  </a>
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

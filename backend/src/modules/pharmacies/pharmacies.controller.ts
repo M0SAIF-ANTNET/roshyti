@@ -5,7 +5,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AuthenticatedUser } from '../../common/types';
-import { PharmacyListQueryDto, ReplaceOperatingHoursDto, UpdatePharmacyDto } from './dto/pharmacy.dto';
+import { PharmacyListQueryDto, PharmacyStoreQueryDto, ReplaceOperatingHoursDto, UpdatePharmacyDto } from './dto/pharmacy.dto';
 import { PharmaciesService } from './pharmacies.service';
 
 @ApiTags('pharmacies')
@@ -50,6 +50,13 @@ export class PharmaciesController {
   @ApiOperation({ summary: 'Replace the full weekly operating-hours schedule' })
   replaceHours(@CurrentUser() user: AuthenticatedUser, @Body() dto: ReplaceOperatingHoursDto) {
     return this.pharmacies.replaceHours(user.id, dto.hours);
+  }
+
+  @Public()
+  @Get(':id/store')
+  @ApiOperation({ summary: 'Public storefront: pharmacy profile plus the catalogue it has in stock' })
+  store(@Param('id', new ParseUUIDPipe()) id: string, @Query() query: PharmacyStoreQueryDto) {
+    return this.pharmacies.store(id, query);
   }
 
   @Public()
