@@ -29,7 +29,7 @@ export default function LandingPage() {
         {/* ------------------------------------------------ the one screen that matters */}
         <section className="border-b border-border">
           <div className="shell pb-12 pt-10 md:pb-20 md:pt-16">
-            <div className="max-w-[44rem]">
+            <div className="mx-auto max-w-[44rem]">
               <p className="text-[12px] font-medium text-primary">{t('landing.v2.eyebrow')}</p>
 
               <h1 className="mt-3 text-[2.1rem] font-semibold leading-[1.24] tracking-[-0.01em] text-foreground md:mt-4 md:text-[3.2rem] md:leading-[1.12]">
@@ -65,6 +65,7 @@ export default function LandingPage() {
         {/* ------------------------------------------------ how it works, three lines */}
         <section id="how" className="border-b border-border">
           <div className="shell py-12 md:py-16">
+            <div className="mx-auto max-w-[64rem]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {t('landing.v2.stepsLabel')}
             </p>
@@ -78,6 +79,7 @@ export default function LandingPage() {
                 </li>
               ))}
             </ol>
+            </div>
           </div>
         </section>
 
