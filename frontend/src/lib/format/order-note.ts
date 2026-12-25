@@ -9,6 +9,8 @@ import type { Locale } from '@/lib/i18n';
 const AR: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
   [/^Order placed from a direct over-the-counter basket$/, () => 'الطلب اتعمل من سلة أدوية بدون وصفة'],
   [/^Order placed from an optimized plan$/, () => 'الطلب اتعمل من خطة شراء محسوبة'],
+  [/^Order placed from the pharmacy store page$/, () => 'الطلب اتعمل من صفحة متجر الصيدلية'],
+  [/^Payment confirmed by the gateway$/, () => 'الدفع اتأكد من بوابة الدفع'],
   [/^Cancelled by the patient$/, () => 'الطلب اتلغى بواسطة المريض'],
   [/^Confirmed by (.+)$/, (m) => `تم التأكيد من ${m[1]}`],
   [/^Rejected by (.+?): (.+)$/, (m) => `مرفوض من ${m[1]}: ${m[2]}`],
