@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { medicinesApi, type MedicineSearchParams } from '@/lib/api/endpoints';
 import { useI18n } from '@/lib/i18n';
 import type { DictKey } from '@/lib/i18n';
@@ -64,7 +64,7 @@ export function HeroSearch() {
     router.push(`/medicines/${id}`);
   };
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       setOpen(false);
       setActive(-1);
