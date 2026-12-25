@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Clock, MapPin, Minus, Phone, Plus, Search, Share2, ShoppingBag, Store, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Money } from '@/components/common/money';
-import { EmptyState, ErrorState, Labeled, PageHeader } from '@/components/common/states';
+import { EmptyState, ErrorState, Labeled } from '@/components/common/states';
 import { PatientChrome } from '@/components/layout/patient-chrome';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
