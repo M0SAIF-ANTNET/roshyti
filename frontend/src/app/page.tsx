@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Minus, Plus } from 'lucide-react';
 import { SiteFooter } from '@/components/layout/site-footer';
@@ -49,7 +50,8 @@ export default function LandingPage() {
         {/* ------------------------------------------------ the one screen that matters */}
         <section className="border-b border-border">
           <div className="shell pb-10 pt-10 md:pb-14 md:pt-16">
-            <div className="mx-auto max-w-[44rem]">
+            <div className="mx-auto grid max-w-[68rem] gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-center lg:gap-14">
+            <div className="max-w-[40rem]">
               <p className="text-[12px] font-medium text-primary">{t('landing.v2.eyebrow')}</p>
 
               <h1 className="mt-3 text-[2.1rem] font-semibold leading-[1.24] tracking-[-0.01em] text-foreground md:mt-4 md:text-[3.2rem] md:leading-[1.12]">
@@ -78,6 +80,24 @@ export default function LandingPage() {
                   </Link>
                 )}
               </div>
+            </div>
+
+            {/* The product itself, framed. Nothing drawn, nothing borrowed. */}
+            <figure className="hidden lg:block">
+              <div className="overflow-hidden rounded-xl bg-card shadow-lg ring-1 ring-black/5">
+                <Image
+                  src="/shots/medicine-390.png"
+                  alt={t('landing.v2.shotMedicine')}
+                  width={780}
+                  height={1400}
+                  className="h-[27rem] w-full object-cover object-top"
+                  priority
+                />
+              </div>
+              <figcaption className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
+                {t('landing.v2.shotMedicineCap')}
+              </figcaption>
+            </figure>
             </div>
           </div>
         </section>
@@ -119,6 +139,30 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
+
+              <figure className="mt-9">
+                <div className="mx-auto max-w-[19rem] overflow-hidden rounded-xl bg-card shadow-lg ring-1 ring-black/5 md:hidden">
+                  <Image
+                    src="/shots/plans-390.png"
+                    alt={t('landing.v2.shotPlans')}
+                    width={780}
+                    height={1280}
+                    className="w-full"
+                  />
+                </div>
+                <div className="hidden overflow-hidden rounded-lg bg-card shadow-sm ring-1 ring-black/5 md:block">
+                  <Image
+                    src="/shots/plans-1440.png"
+                    alt={t('landing.v2.shotPlans')}
+                    width={1440}
+                    height={560}
+                    className="w-full"
+                  />
+                </div>
+                <figcaption className="mx-auto mt-3 max-w-[46rem] text-center text-[11.5px] leading-relaxed text-muted-foreground">
+                  {t('landing.v2.shotPlansCap')}
+                </figcaption>
+              </figure>
             </div>
           </div>
         </section>
