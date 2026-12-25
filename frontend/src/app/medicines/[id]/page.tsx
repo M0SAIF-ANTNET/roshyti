@@ -263,7 +263,9 @@ export default function MedicineDetailPage() {
                   </ul>
                 )}
 
-                {availability.data && <p className="mt-4 text-[11.5px] leading-relaxed text-muted-foreground">{availability.data.disclaimer}</p>}
+                {availability.data && (
+                  <p className="mt-4 text-[11.5px] leading-relaxed text-muted-foreground">{t('medicines.disclaimer')}</p>
+                )}
               </div>
             </section>
           </div>
