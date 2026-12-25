@@ -134,6 +134,8 @@ export const arPages = {
   'optimization.requestHint': 'نحتاج عنوانًا محفوظًا وروشتة مؤكدة.',
   'optimization.solverDown': 'خدمة التحسين غير متاحة الآن (503).',
   'optimization.duration': 'زمن الحساب',
+  'optimization.startupNote': '{ms} ms منها لتشغيل خدمة الحساب',
+  'optimization.plansIdentical': 'التلات أولويات طلعوا نفس الخطة بالظبط، فبتشوف خطة واحدة.',
   'optimization.perPharmacy': 'لكل صيدلية',
 
   'checkout.title': 'تأكيد الطلب',
