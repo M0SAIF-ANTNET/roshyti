@@ -24,6 +24,7 @@ import type { OrderStatus } from '@/lib/api/types';
 import { usePharmacyTransfer, usePortalOrder, usePortalOrderActions, useProofUrl } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/format/date';
+import { translateOrderNote } from '@/lib/format/order-note';
 import { formatEgyptianPhone } from '@/lib/format/phone';
 
 const NEXT_STATUSES: OrderStatus[] = ['PROCESSING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED'];
@@ -108,7 +109,9 @@ export default function PortalOrderDetailPage() {
                 <li key={event.id} className="relative flex flex-wrap items-center justify-between gap-2 text-[12.5px] before:absolute before:-start-[21px] before:top-1.5 before:size-1.5 before:rounded-full before:bg-border">
                   <span>
                     {t(`status.ORDER.${event.toStatus}` as const)}
-                    {event.note ? <span className="text-muted-foreground"> — {event.note}</span> : null}
+                    {event.note ? (
+                      <span className="text-muted-foreground"> — {translateOrderNote(event.note, locale)}</span>
+                    ) : null}
                   </span>
                   <span className="text-[11px] text-muted-foreground">{formatDateTime(event.createdAt, locale)}</span>
                 </li>
