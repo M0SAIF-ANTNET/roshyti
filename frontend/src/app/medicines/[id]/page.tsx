@@ -112,11 +112,11 @@ export default function MedicineDetailPage() {
             {medicine.data && (
               <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <h1 className="title-1">
+                  <h1 className="title-1" dir="auto">
                     {medicine.data.brandName}
                     <span className="ms-2 font-normal text-muted-foreground">{medicine.data.strength}</span>
                   </h1>
-                  <p className="mt-2 text-[13.5px] text-muted-foreground">
+                  <p className="mt-2 text-[13.5px] text-muted-foreground" dir="auto">
                     {medicine.data.genericName} · {medicine.data.manufacturer}
                   </p>
                 </div>
