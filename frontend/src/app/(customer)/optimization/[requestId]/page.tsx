@@ -79,9 +79,10 @@ export default function OptimizationPage() {
    * trip made a 30 ms solve read as "computed in 3.6 s".
    */
   const computeMs = request.solverMeta?.solveTimeMs ?? null;
+  const roundTripMs = request.durationMs ?? null;
   const startupMs =
-    computeMs != null && request.durationMs != null && request.durationMs - computeMs > 1000
-      ? request.durationMs - computeMs
+    computeMs != null && roundTripMs != null && roundTripMs - computeMs > 1000
+      ? roundTripMs - computeMs
       : null;
 
   /**
@@ -128,7 +129,7 @@ export default function OptimizationPage() {
           <Clock className="size-3.5" aria-hidden />
           {t(`optimization.priority.${request.priority}` as const)}
         </span>
-        {computeMs != null && (
+        {computeMs != null ? (
           <span className="inline-flex items-center gap-1.5">
             {t('optimization.duration')}{' '}
             <span className="numeric" dir="ltr">
@@ -140,6 +141,15 @@ export default function OptimizationPage() {
               </span>
             )}
           </span>
+        ) : (
+          roundTripMs != null && (
+            <span className="inline-flex items-center gap-1.5">
+              {t('optimization.totalTime')}{' '}
+              <span className="numeric" dir="ltr">
+                {roundTripMs} ms
+              </span>
+            </span>
+          )
         )}
       </div>
 
