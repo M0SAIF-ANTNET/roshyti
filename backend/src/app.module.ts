@@ -10,6 +10,7 @@ import { HealthModule } from './health/health.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CustomersModule } from './modules/customers/customers.module';
+import { DeliveryModule } from './modules/delivery/delivery.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { MedicinesModule } from './modules/medicines/medicines.module';
@@ -40,6 +41,7 @@ import { PrismaModule } from './prisma/prisma.module';
     OptimizationModule,
     OrdersModule,
     PharmacyPortalModule,
+    DeliveryModule,
     AdminModule,
     NotificationsModule,
   ],
