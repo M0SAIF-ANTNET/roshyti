@@ -143,7 +143,7 @@ export default function LandingPage() {
               <figure className="mt-9">
                 <div className="mx-auto max-w-[19rem] overflow-hidden rounded-xl bg-card shadow-lg ring-1 ring-black/5 md:hidden">
                   <Image
-                    src="/shots/plans-390.png"
+                    src="/shots/plan-compare-390.png"
                     alt={t('landing.v2.shotPlans')}
                     width={780}
                     height={1280}
@@ -152,10 +152,10 @@ export default function LandingPage() {
                 </div>
                 <div className="hidden overflow-hidden rounded-lg bg-card shadow-sm ring-1 ring-black/5 md:block">
                   <Image
-                    src="/shots/plans-1440.png"
+                    src="/shots/plan-compare-1440.png"
                     alt={t('landing.v2.shotPlans')}
                     width={1020}
-                    height={440}
+                    height={422}
                     className="w-full"
                   />
                 </div>
