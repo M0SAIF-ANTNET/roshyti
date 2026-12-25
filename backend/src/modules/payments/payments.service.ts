@@ -1,7 +1,10 @@
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
+import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { NotificationType, OrderStatus, PaymentMethod, PaymentStatus, RoleName } from '@prisma/client';
 import { appConfig } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { PharmacyContextService } from '../pharmacies/pharmacy-context.service';
+import { PlatformConfigService } from '../platform/platform-config.service';
 import { MockPaymentProvider } from './mock-payment.provider';
 import { ChargeRequest, ChargeResult } from './payment.types';
 import { PaymobProvider } from './paymob.provider';
@@ -13,6 +16,14 @@ export interface PaymentsConfigView {
   wallet: boolean;
   /** Plain-language line the UI shows next to the payment choice. */
   note: string;
+  /** Manual wallet / InstaPay transfer, configured by an administrator. */
+  transfer: TransferConfigView;
+}
+
+export interface TransferConfigView {
+  enabled: boolean;
+  numbers: string[];
+  name: string;
 }
 
 /**
@@ -35,13 +46,31 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly mock: MockPaymentProvider,
     private readonly paymob: PaymobProvider,
+    private readonly platform: PlatformConfigService,
+    private readonly context: PharmacyContextService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   get testMode(): boolean {
     return !this.paymob.configured;
   }
 
-  config(): PaymentsConfigView {
+  /**
+   * The transfer destination is administrator data, not a constant: he has not
+   * settled on a number yet and may want more than one. With no number configured
+   * the method stays hidden, because an empty destination is not an offer.
+   */
+  async transferConfig(): Promise<TransferConfigView> {
+    const rawNumbers = await this.platform.get<string>('transferNumbers', '');
+    const rawName = await this.platform.get<string>('transferName', '');
+    const numbers = String(rawNumbers ?? '')
+      .split(/[,\n]/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    return { enabled: numbers.length > 0, numbers, name: String(rawName ?? '').trim() };
+  }
+
+  async config(): Promise<PaymentsConfigView> {
     const live = !this.testMode;
     return {
       provider: live ? 'paymob' : 'mock',
@@ -51,7 +80,178 @@ export class PaymentsService {
       note: live
         ? 'الدفع بيتم على صفحة Paymob الآمنة، ومفيش بيانات بطاقة بتوصل للمنصة.'
         : 'وضع تجريبي: الدفع بيتسجل من غير أي خصم حقيقي لحد ما مفاتيح مزوّد الدفع تتضاف.',
+      transfer: await this.transferConfig(),
     };
+  }
+
+  /**
+   * The patient says "I sent it" and shows the screenshot. Nothing here marks the
+   * money as received: the payment stays PENDING until the pharmacy confirms it.
+   */
+  async submitTransferProof(
+    userId: string,
+    orderId: string,
+    file: { buffer: Buffer; mimetype: string; originalname: string; size: number },
+  ) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, patientId: userId },
+      include: { payments: true, allocations: true },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.paymentMethod !== PaymentMethod.MANUAL_TRANSFER) {
+      throw new ConflictException('This order is not paid by transfer');
+    }
+    const closed: OrderStatus[] = [OrderStatus.CANCELLED, OrderStatus.COMPLETED];
+    if (closed.includes(order.status)) throw new ConflictException(`Order is ${order.status}`);
+
+    const payment = order.payments[0];
+    if (!payment) throw new ConflictException('This order has no payment record');
+    if (payment.status === PaymentStatus.PAID) {
+      throw new ConflictException('The pharmacy already confirmed this transfer');
+    }
+
+    await this.prisma.paymentProof.upsert({
+      where: { paymentId: payment.id },
+      create: {
+        paymentId: payment.id,
+        uploadedById: userId,
+        mimeType: file.mimetype,
+        filename: file.originalname,
+        byteSize: file.size,
+        data: new Uint8Array(file.buffer),
+      },
+      update: {
+        uploadedById: userId,
+        mimeType: file.mimetype,
+        filename: file.originalname,
+        byteSize: file.size,
+        data: new Uint8Array(file.buffer),
+        createdAt: new Date(),
+      },
+    });
+
+    await this.prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: PaymentStatus.PENDING, failureReason: null, provider: 'manual' },
+    });
+
+    const staff = await this.prisma.pharmacyStaff.findMany({
+      where: { pharmacyId: { in: order.allocations.map((allocation) => allocation.pharmacyId) } },
+      select: { userId: true },
+    });
+    for (const member of staff) {
+      await this.notifications.notify(
+        member.userId,
+        NotificationType.ORDER_UPDATE,
+        'Transfer proof to check',
+        `Order ${order.orderNumber} has a transfer screenshot waiting for your confirmation.`,
+        { orderId: order.id },
+      );
+    }
+
+    return { ok: true, uploadedAt: new Date().toISOString() };
+  }
+
+  /** The pharmacy says the money arrived. Only this makes the payment PAID. */
+  async confirmTransfer(userId: string, orderId: string) {
+    const pharmacy = await this.context.requirePharmacy(userId);
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, allocations: { some: { pharmacyId: pharmacy.id } } },
+      include: { payments: { include: { proof: true } } },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.paymentMethod !== PaymentMethod.MANUAL_TRANSFER) {
+      throw new ConflictException('This order is not paid by transfer');
+    }
+    const payment = order.payments[0];
+    if (!payment) throw new ConflictException('This order has no payment record');
+    if (payment.status === PaymentStatus.PAID) return { ok: true, status: PaymentStatus.PAID };
+    if (!payment.proof) throw new ConflictException('No transfer screenshot has been uploaded yet');
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: PaymentStatus.PAID,
+          paidAt: new Date(),
+          failureReason: null,
+          provider: 'manual',
+          providerReference: `transfer-${payment.id.slice(0, 8)}`,
+        },
+      });
+      if (order.status === OrderStatus.PAYMENT_PENDING) {
+        await tx.order.update({ where: { id: order.id }, data: { status: OrderStatus.PROCESSING } });
+        await tx.orderStatusEvent.create({
+          data: {
+            orderId: order.id,
+            fromStatus: OrderStatus.PAYMENT_PENDING,
+            toStatus: OrderStatus.PROCESSING,
+            actorUserId: userId,
+            actorRole: RoleName.PHARMACY,
+            note: 'Transfer confirmed by the pharmacy',
+          },
+        });
+      }
+    });
+
+    await this.notifications.notify(
+      order.patientId,
+      NotificationType.ORDER_UPDATE,
+      'Transfer confirmed',
+      `${pharmacy.name} confirmed receiving the transfer for order ${order.orderNumber}.`,
+      { orderId: order.id },
+    );
+
+    return { ok: true, status: PaymentStatus.PAID };
+  }
+
+  async rejectTransfer(userId: string, orderId: string, reason: string) {
+    const pharmacy = await this.context.requirePharmacy(userId);
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, allocations: { some: { pharmacyId: pharmacy.id } } },
+      include: { payments: true },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.paymentMethod !== PaymentMethod.MANUAL_TRANSFER) {
+      throw new ConflictException('This order is not paid by transfer');
+    }
+    const payment = order.payments[0];
+    if (!payment) throw new ConflictException('This order has no payment record');
+    if (payment.status === PaymentStatus.PAID) {
+      throw new ConflictException('This transfer is already confirmed; a refund is a separate action');
+    }
+
+    await this.prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: PaymentStatus.FAILED, failureReason: reason, provider: 'manual' },
+    });
+    await this.notifications.notify(
+      order.patientId,
+      NotificationType.ORDER_UPDATE,
+      'Transfer not confirmed',
+      `${pharmacy.name} could not confirm the transfer for order ${order.orderNumber}: ${reason}`,
+      { orderId: order.id },
+    );
+    return { ok: true, status: PaymentStatus.FAILED };
+  }
+
+  /** The proof image, for the patient who sent it, the pharmacy and an admin. */
+  async proofFor(user: { id: string; role: RoleName }, paymentId: string) {
+    const payment = await this.prisma.payment.findUnique({
+      where: { id: paymentId },
+      include: { proof: true, order: { include: { allocations: true } } },
+    });
+    if (!payment) throw new NotFoundException('Payment not found');
+    if (!payment.proof) throw new NotFoundException('No transfer screenshot for this payment');
+
+    if (user.role !== RoleName.ADMIN && payment.order.patientId !== user.id) {
+      if (user.role !== RoleName.PHARMACY) throw new ForbiddenException('This screenshot belongs to another account');
+      const pharmacy = await this.context.requirePharmacy(user.id);
+      const allocated = payment.order.allocations.some((allocation) => allocation.pharmacyId === pharmacy.id);
+      if (!allocated) throw new ForbiddenException('This screenshot belongs to another pharmacy');
+    }
+
+    return { data: payment.proof.data, mimeType: payment.proof.mimeType, filename: payment.proof.filename };
   }
 
   /** Only used in test mode: the mock provider answers immediately. */
@@ -78,6 +278,9 @@ export class PaymentsService {
     if (order.paymentMethod === PaymentMethod.CASH_ON_DELIVERY) {
       throw new ConflictException('This order is cash on delivery; nothing is charged online');
     }
+    if (order.paymentMethod === PaymentMethod.MANUAL_TRANSFER) {
+      throw new ConflictException('This order is paid by transfer; the pharmacy confirms the money, no gateway is involved');
+    }
     const closed: OrderStatus[] = [OrderStatus.CANCELLED, OrderStatus.COMPLETED];
     if (closed.includes(order.status)) {
       throw new ConflictException(`Order is ${order.status}`);
@@ -90,7 +293,8 @@ export class PaymentsService {
     }
 
     if (this.testMode) {
-      return { mode: 'test' as const, paid: false, redirectUrl: null, note: this.config().note };
+      const view = await this.config();
+      return { mode: 'test' as const, paid: false, redirectUrl: null, note: view.note };
     }
 
     const [firstName, ...rest] = (order.patient.fullName || 'Roshyti Patient').split(' ');

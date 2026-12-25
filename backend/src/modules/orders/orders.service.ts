@@ -245,7 +245,12 @@ export class OrdersService {
           method: dto.paymentMethod,
           status: PaymentStatus.PENDING,
           amount: priced.totalCost,
-          provider: dto.paymentMethod === PaymentMethod.CASH_ON_DELIVERY ? 'cash' : 'mock',
+          provider:
+            dto.paymentMethod === PaymentMethod.CASH_ON_DELIVERY
+              ? 'cash'
+              : dto.paymentMethod === PaymentMethod.MANUAL_TRANSFER
+                ? 'manual'
+                : 'mock',
         },
       });
 
@@ -286,7 +291,9 @@ export class OrdersService {
     // committed. With a live gateway the order stays unpaid here and is settled
     // by the gateway's signed callback, never by this method.
     let paymentResult: { paid: boolean; reference?: string; error?: string; pending?: boolean } = { paid: false };
-    if (dto.paymentMethod !== PaymentMethod.CASH_ON_DELIVERY) {
+    const chargedOnline =
+      dto.paymentMethod === PaymentMethod.MOCK_CARD || dto.paymentMethod === PaymentMethod.MOCK_WALLET;
+    if (chargedOnline) {
       paymentResult = this.payments.testMode
         ? await this.chargeMock(order.id)
         : { paid: false, pending: true };
@@ -477,7 +484,12 @@ export class OrdersService {
           method: dto.paymentMethod,
           status: PaymentStatus.PENDING,
           amount: priced.totalCost,
-          provider: dto.paymentMethod === PaymentMethod.CASH_ON_DELIVERY ? 'cash' : 'mock',
+          provider:
+            dto.paymentMethod === PaymentMethod.CASH_ON_DELIVERY
+              ? 'cash'
+              : dto.paymentMethod === PaymentMethod.MANUAL_TRANSFER
+                ? 'manual'
+                : 'mock',
         },
       });
 
@@ -506,7 +518,9 @@ export class OrdersService {
     });
 
     let paymentResult: { paid: boolean; reference?: string; error?: string; pending?: boolean } = { paid: false };
-    if (dto.paymentMethod !== PaymentMethod.CASH_ON_DELIVERY) {
+    const chargedOnline =
+      dto.paymentMethod === PaymentMethod.MOCK_CARD || dto.paymentMethod === PaymentMethod.MOCK_WALLET;
+    if (chargedOnline) {
       paymentResult = this.payments.testMode
         ? await this.chargeMock(order.id)
         : { paid: false, pending: true };
