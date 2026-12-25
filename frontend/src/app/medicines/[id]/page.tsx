@@ -3,14 +3,16 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMemo } from 'react';
-import { ArrowLeft, MapPin, Store } from 'lucide-react';
+import { ArrowLeft, MapPin, Plus, Store } from 'lucide-react';
+import { toast } from 'sonner';
 import { ErrorState } from '@/components/common/states';
 import { Money } from '@/components/common/money';
-import { SiteFooter } from '@/components/layout/site-footer';
-import { SiteHeader } from '@/components/layout/site-header';
+import { PatientChrome } from '@/components/layout/patient-chrome';
 import { LeafletMap, type MapMarker } from '@/components/map/leaflet-map';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { addToBasket } from '@/lib/basket';
 import { useAvailability, useMedicine } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { formatMoney } from '@/lib/format/money';
@@ -45,11 +47,8 @@ export default function MedicineDetailPage() {
     : [];
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
-
-      <main id="main" className="flex-1">
-        <div className="border-b border-border">
+    <PatientChrome>
+      <div className="border-b border-border">
           <div className="shell py-8 md:py-12">
             <Link
               href="/medicines"
@@ -83,9 +82,32 @@ export default function MedicineDetailPage() {
                     {medicine.data.genericName} · {medicine.data.manufacturer}
                   </p>
                 </div>
-                <Badge variant={medicine.data.requiresPrescription ? 'warning' : 'secondary'}>
-                  {medicine.data.requiresPrescription ? t('medicines.requiresRx') : t('medicines.otc')}
-                </Badge>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Badge variant={medicine.data.requiresPrescription ? 'warning' : 'secondary'}>
+                    {medicine.data.requiresPrescription ? t('medicines.requiresRx') : t('medicines.otc')}
+                  </Badge>
+                  {medicine.data.requiresPrescription ? (
+                    <Button asChild size="sm" variant="outline">
+                      <Link href="/prescriptions/new">{t('medicines.uploadPrescription')}</Link>
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        addToBasket({
+                          medicineId: medicine.data!.id,
+                          label: `${medicine.data!.brandName} ${medicine.data!.strength}`.trim(),
+                          requiresPrescription: false,
+                        });
+                        toast.success(t('medicines.addedToBasket', { name: medicine.data!.brandName }));
+                      }}
+                    >
+                      <Plus />
+                      {t('medicines.addToBasket')}
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -180,9 +202,6 @@ export default function MedicineDetailPage() {
             </div>
           </aside>
         </div>
-      </main>
-
-      <SiteFooter />
-    </div>
+    </PatientChrome>
   );
 }
