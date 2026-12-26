@@ -62,6 +62,15 @@ export const ORDER_STATUSES = [
   'PARTIALLY_FULFILLED',
 ] as const;
 
+export const ALLOCATION_STATUSES = [
+  'PENDING_CONFIRMATION',
+  'CONFIRMED',
+  'READY',
+  'FULFILLED',
+  'REJECTED',
+  'CANCELLED',
+] as const;
+
 export const PRESCRIPTION_STATUSES = [
   'DRAFT',
   'CONFIRMED',

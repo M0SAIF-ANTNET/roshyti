@@ -8,6 +8,7 @@ import type {
   AdminOrder,
   AdminPharmacy,
   AdminUser,
+  AllocationStatus,
   AppNotification,
   AuditLogEntry,
   AuthResponse,
@@ -386,8 +387,12 @@ export const inventoryApi = {
 /* --------------------------------------------------------- pharmacy portal */
 
 export const pharmacyPortalApi = {
-  orders: (params: { page?: number; limit?: number; status?: OrderStatus | '' }) =>
-    apiFetch<Paginated<PharmacyAllocationListItem>>('/pharmacy/orders', { query: { ...params } }),
+  orders: (params: {
+    page?: number;
+    limit?: number;
+    status?: OrderStatus | '';
+    allocationStatus?: AllocationStatus | '';
+  }) => apiFetch<Paginated<PharmacyAllocationListItem>>('/pharmacy/orders', { query: { ...params } }),
   order: (id: string) => apiFetch<PharmacyOrderDetail>(`/pharmacy/orders/${id}`),
   confirm: (id: string) => apiFetch<{ status: OrderStatus }>(`/pharmacy/orders/${id}/confirm`, { method: 'POST' }),
   reject: (id: string, reason: string) =>

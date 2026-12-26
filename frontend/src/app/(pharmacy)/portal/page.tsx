@@ -17,7 +17,7 @@ import { formatDate } from '@/lib/format/date';
 export default function PortalOverviewPage() {
   const { t, locale } = useI18n();
   const pharmacy = useMyPharmacy();
-  const pending = usePortalOrders({ page: 1, status: 'PENDING_CONFIRMATION' });
+  const pending = usePortalOrders({ page: 1, allocationStatus: 'PENDING_CONFIRMATION' });
   const recent = usePortalOrders({ page: 1 });
 
   if (pharmacy.isLoading) {

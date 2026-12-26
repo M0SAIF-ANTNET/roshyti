@@ -46,6 +46,7 @@ export class PharmacyPortalService {
     const { skip, take, page, limit } = pageArgs(query);
     const where: Prisma.PharmacyOrderAllocationWhereInput = { pharmacyId: pharmacy.id };
     if (query.status) where.order = { status: query.status };
+    if (query.allocationStatus) where.status = query.allocationStatus;
 
     const [data, total] = await this.prisma.$transaction([
       this.prisma.pharmacyOrderAllocation.findMany({
@@ -161,7 +162,7 @@ export class PharmacyPortalService {
       return { confirmed, status, orderId };
     });
 
-    await this.notifyPatient(result.orderId, 'Pharmacy confirmed your order', 'Your medicines are reserved.');
+    await this.notifyPatient(result.orderId, 'الصيدلية أكدت طلبك', 'الأدوية اتحجزت باسمك.', 'allocationConfirmed');
     return result;
   }
 
@@ -193,8 +194,10 @@ export class PharmacyPortalService {
 
     await this.notifyPatient(
       result.orderId,
-      'Part of your order was rejected',
-      `${pharmacy.name} could not fulfil its part. Open the order to see the updated total.`,
+      'جزء من طلبك اترفض',
+      `${pharmacy.name} ماقدرتش توفّر الجزء بتاعها. افتح الطلب تشوف الإجمالي بعد التعديل.`,
+      'allocationRejected',
+      { pharmacy: pharmacy.name },
     );
     return result;
   }
@@ -296,7 +299,9 @@ export class PharmacyPortalService {
       return { status, orderId };
     });
 
-    await this.notifyPatient(result.orderId, 'Order updated', `Your order is now ${result.status}.`);
+    await this.notifyPatient(result.orderId, 'حالة الطلب اتغيرت', `طلبك بقى ${result.status}.`, 'orderStatus', {
+      status: result.status,
+    });
     return result;
   }
 
@@ -346,8 +351,10 @@ export class PharmacyPortalService {
 
     await this.notifyPatient(
       orderId,
-      'Pharmacy checked your prescription',
-      `${pharmacy.name} recorded that it checked the prescription for this order.`,
+      'الصيدلية راجعت الروشتة',
+      `${pharmacy.name} سجلت إنها راجعت الروشتة للطلب ده.`,
+      'prescriptionChecked',
+      { pharmacy: pharmacy.name },
     );
 
     return {
@@ -370,9 +377,19 @@ export class PharmacyPortalService {
     return { allocation, order };
   }
 
-  private async notifyPatient(orderId: string, title: string, body: string): Promise<void> {
+  private async notifyPatient(
+    orderId: string,
+    title: string,
+    body: string,
+    key: string,
+    params: Record<string, string | number> = {},
+  ): Promise<void> {
     const order = await this.prisma.order.findUnique({ where: { id: orderId }, select: { patientId: true } });
     if (!order) return;
-    await this.notifications.notify(order.patientId, NotificationType.ORDER_UPDATE, title, body, { orderId });
+    await this.notifications.notify(order.patientId, NotificationType.ORDER_UPDATE, title, body, {
+      orderId,
+      key,
+      params: params as Prisma.InputJsonValue,
+    });
   }
 }

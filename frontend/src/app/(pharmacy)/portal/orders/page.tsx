@@ -8,20 +8,26 @@ import { Money } from '@/components/common/money';
 import { Pagination } from '@/components/common/pagination';
 import { StatusBadge } from '@/components/common/status-badge';
 import { SkeletonList } from '@/components/ui/skeleton';
-import { ORDER_STATUSES } from '@/lib/constants';
+import { ALLOCATION_STATUSES } from '@/lib/constants';
 import { usePortalOrders } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
 import { formatDate } from '@/lib/format/date';
-import type { OrderStatus } from '@/lib/api/types';
+import type { AllocationStatus } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 
 export default function PortalOrdersPage() {
   const { t, locale } = useI18n();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>('');
-  const query = usePortalOrders({ page, status: status === '' ? undefined : (status as OrderStatus) });
+  const query = usePortalOrders({
+    page,
+    allocationStatus: status === '' ? undefined : (status as AllocationStatus),
+  });
 
-  const filters = [{ value: '', label: t('actions.all') }, ...ORDER_STATUSES.map((value) => ({ value, label: t(`status.ORDER.${value}` as const) }))];
+  const filters = [
+    { value: '', label: t('actions.all') },
+    ...ALLOCATION_STATUSES.map((value) => ({ value, label: t(`status.ALLOCATION.${value}` as const) })),
+  ];
 
   return (
     <div className="space-y-8">

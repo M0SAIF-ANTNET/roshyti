@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { SkeletonList } from '@/components/ui/skeleton';
 import { useNotificationActions, useNotifications } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import { notificationText } from '@/lib/notifications';
 import { formatDateTime } from '@/lib/format/date';
 import { cn } from '@/lib/utils';
 
@@ -44,6 +45,7 @@ export default function NotificationsPage() {
         <ul className="border-y border-border">
           {query.data.data.map((notification) => {
             const unreadRow = !notification.readAt;
+            const copy = notificationText(notification, locale);
             return (
               <li
                 key={notification.id}
@@ -57,8 +59,8 @@ export default function NotificationsPage() {
                   className={cn('mt-2 size-1.5 rounded-pill', unreadRow ? 'bg-primary' : 'bg-transparent')}
                 />
                 <div className="min-w-0">
-                  <p className={cn('text-[13.5px]', unreadRow ? 'font-medium' : 'text-foreground/80')}>{notification.title}</p>
-                  <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{notification.body}</p>
+                  <p className={cn('text-[13.5px]', unreadRow ? 'font-medium' : 'text-foreground/80')}>{copy.title}</p>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{copy.body}</p>
                   <p className="mt-1.5 text-[11px] text-muted-foreground">
                     <span className="numeric">{formatDateTime(notification.createdAt, locale)}</span>
                   </p>

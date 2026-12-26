@@ -197,6 +197,21 @@ export default function PharmacyStorePage() {
 
   if (!pharmacy) return null;
 
+  // A closing time the reader can plan around: "opens at 9:00 AM", not "opens in 556 minutes".
+  const opensAt = new Date(Date.now() + pharmacy.opensInMinutes * 60_000);
+  const opensClock = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-EG', {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(opensAt);
+  const opensLabel =
+    pharmacy.opensInMinutes < 60
+      ? t('store.opensIn', { minutes: pharmacy.opensInMinutes })
+      : opensAt.getDate() !== new Date().getDate()
+        ? t('store.opensTomorrow', { time: opensClock })
+        : pharmacy.opensInMinutes < 240
+          ? t('store.opensAt', { time: opensClock })
+          : t('store.opensInHours', { hours: Math.round(pharmacy.opensInMinutes / 60) });
+
   return (
     <PatientChrome>
       <div className="border-b border-border">
@@ -218,7 +233,7 @@ export default function PharmacyStorePage() {
                   {pharmacy.isOpenNow
                     ? t('store.openNow')
                     : pharmacy.opensInMinutes > 0
-                      ? t('store.opensIn', { minutes: pharmacy.opensInMinutes })
+                      ? opensLabel
                       : t('store.closedNow')}
                 </span>
               </p>

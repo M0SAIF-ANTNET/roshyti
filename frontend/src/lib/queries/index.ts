@@ -24,7 +24,7 @@ import {
   type PharmacySearchParams,
   type PrescriptionItemInput,
 } from '@/lib/api/endpoints';
-import type { OrderStatus, PrescriptionStatus, UserStatus } from '@/lib/api/types';
+import type { AllocationStatus, OrderStatus, PrescriptionStatus, UserStatus } from '@/lib/api/types';
 
 /** Cache keys, kept in one place so mutations invalidate the right things. */
 export const qk = {
@@ -45,7 +45,8 @@ export const qk = {
   inventory: (params: InventoryParams) => ['inventory', params] as const,
   inventoryHistory: (id: string) => ['inventory', id, 'history'] as const,
   pharmacyMe: ['pharmacy', 'me'] as const,
-  portalOrders: (params: { page?: number; status?: string }) => ['portal', 'orders', params] as const,
+  portalOrders: (params: { page?: number; status?: string; allocationStatus?: string }) =>
+    ['portal', 'orders', params] as const,
   portalOrder: (id: string) => ['portal', 'order', id] as const,
   notifications: (params: { page?: number; unreadOnly?: boolean }) => ['notifications', params] as const,
   adminAnalytics: ['admin', 'analytics'] as const,
@@ -372,9 +373,17 @@ export function useInventoryHistory(id: string | null) {
   });
 }
 
-export function usePortalOrders(params: { page?: number; status?: OrderStatus | '' }) {
+export function usePortalOrders(params: {
+  page?: number;
+  status?: OrderStatus | '';
+  allocationStatus?: AllocationStatus | '';
+}) {
   return useQuery({
-    queryKey: qk.portalOrders({ page: params.page, status: params.status }),
+    queryKey: qk.portalOrders({
+      page: params.page,
+      status: params.status,
+      allocationStatus: params.allocationStatus,
+    }),
     queryFn: () => pharmacyPortalApi.orders(params),
     placeholderData: (previous) => previous,
   });

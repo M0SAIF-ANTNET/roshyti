@@ -143,9 +143,9 @@ export class PaymentsService {
       await this.notifications.notify(
         member.userId,
         NotificationType.ORDER_UPDATE,
-        'Transfer proof to check',
-        `Order ${order.orderNumber} has a transfer screenshot waiting for your confirmation.`,
-        { orderId: order.id },
+        'فيه إثبات تحويل محتاج مراجعتك',
+        `الطلب ${order.orderNumber} فيه صورة تحويل مستنية تأكيدك.`,
+        { orderId: order.id, key: 'transferProof', params: { orderNumber: order.orderNumber } },
       );
     }
 
@@ -197,9 +197,9 @@ export class PaymentsService {
     await this.notifications.notify(
       order.patientId,
       NotificationType.ORDER_UPDATE,
-      'Transfer confirmed',
-      `${pharmacy.name} confirmed receiving the transfer for order ${order.orderNumber}.`,
-      { orderId: order.id },
+      'التحويل اتأكد',
+      `${pharmacy.name} أكدت استلام التحويل لطلب ${order.orderNumber}.`,
+      { orderId: order.id, key: 'transferConfirmed', params: { pharmacy: pharmacy.name, orderNumber: order.orderNumber } },
     );
 
     return { ok: true, status: PaymentStatus.PAID };
@@ -228,9 +228,9 @@ export class PaymentsService {
     await this.notifications.notify(
       order.patientId,
       NotificationType.ORDER_UPDATE,
-      'Transfer not confirmed',
-      `${pharmacy.name} could not confirm the transfer for order ${order.orderNumber}: ${reason}`,
-      { orderId: order.id },
+      'التحويل ماتأكدش',
+      `${pharmacy.name} ماقدرتش تأكد التحويل لطلب ${order.orderNumber}: ${reason}`,
+      { orderId: order.id, key: 'transferRejected', params: { pharmacy: pharmacy.name, orderNumber: order.orderNumber, reason } },
     );
     return { ok: true, status: PaymentStatus.FAILED };
   }

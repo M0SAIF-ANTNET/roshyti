@@ -216,7 +216,7 @@ export default function BasketPage() {
                 {items.map((item) => (
                   <li key={item.medicineId} className="flex flex-wrap items-center gap-3 rounded-lg bg-card px-4 py-3.5 shadow-sm">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13.5px] font-medium">{item.label}</span>
+                      <span className="block line-clamp-2 text-[13.5px] font-medium leading-snug">{item.label}</span>
                       {item.requiresPrescription && (
                         <Badge variant="warning" className="mt-1">
                           {t('ocr.needsRx')}

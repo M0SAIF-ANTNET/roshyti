@@ -149,8 +149,9 @@ export class AdminService {
     await this.notifications.notify(
       userId,
       'ACCOUNT',
-      'Account updated',
-      dto.status ? `Your account status is now ${dto.status}.` : 'Your account details were updated by support.',
+      'بيانات الحساب اتحدثت',
+      dto.status ? `حالة حسابك بقت ${dto.status}.` : 'فريق الدعم حدّث بيانات حسابك.',
+      dto.status ? { key: 'accountStatus', params: { status: dto.status } } : { key: 'accountUpdated', params: {} },
     );
     return updated;
   }
@@ -210,11 +211,15 @@ export class AdminService {
       await this.notifications.notify(
         member.userId,
         'ACCOUNT',
-        `Pharmacy ${status.toLowerCase()}`,
+        status === PharmacyStatus.APPROVED ? 'صيدليتك اتقبلت' : 'حالة صيدليتك اتغيرت',
         status === PharmacyStatus.APPROVED
-          ? 'Your pharmacy is approved. You can now manage inventory and receive orders.'
-          : `Your pharmacy status is now ${status}.${reason ? ` Reason: ${reason}` : ''}`,
-        { pharmacyId },
+          ? 'صيدليتك اتقبلت. تقدر تدير المخزون وتستقبل طلبات.'
+          : `حالة صيدليتك بقت ${status}.${reason ? ` السبب: ${reason}` : ''}`,
+        {
+          pharmacyId,
+          key: status === PharmacyStatus.APPROVED ? 'pharmacyApproved' : 'pharmacyStatus',
+          params: status === PharmacyStatus.APPROVED ? {} : { status, reason: reason ?? '' },
+        },
       );
     }
     return updated;
@@ -292,10 +297,14 @@ export class AdminService {
     await this.notifications.notify(
       doctor.userId,
       'ACCOUNT',
-      `Doctor account ${status.toLowerCase()}`,
+      status === DoctorStatus.APPROVED ? 'حساب الطبيب اتقبل' : 'حالة حساب الطبيب اتغيرت',
       status === DoctorStatus.APPROVED
-        ? 'Your doctor account is approved. You can now issue electronic prescriptions.'
-        : `Your doctor account is now ${status}.${reason ? ` Reason: ${reason}` : ''}`,
+        ? 'حسابك كطبيب اتقبل. تقدر تكتب روشتات إلكترونية.'
+        : `حالة حسابك بقت ${status}.${reason ? ` السبب: ${reason}` : ''}`,
+      {
+        key: status === DoctorStatus.APPROVED ? 'doctorApproved' : 'doctorStatus',
+        params: status === DoctorStatus.APPROVED ? {} : { status, reason: reason ?? '' },
+      },
     );
     return updated;
   }

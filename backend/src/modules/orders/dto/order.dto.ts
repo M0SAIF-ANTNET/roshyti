@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { FulfillmentMethod, OrderStatus, PaymentMethod } from '@prisma/client';
+import { AllocationStatus, FulfillmentMethod, OrderStatus, PaymentMethod } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -108,6 +108,12 @@ export class PharmacyOrderListQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(OrderStatus)
   status?: OrderStatus;
+
+  /** Filter by what this pharmacy's own allocation is doing, which is what the portal lists. */
+  @ApiPropertyOptional({ enum: AllocationStatus })
+  @IsOptional()
+  @IsEnum(AllocationStatus)
+  allocationStatus?: AllocationStatus;
 }
 
 export class RejectAllocationDto {

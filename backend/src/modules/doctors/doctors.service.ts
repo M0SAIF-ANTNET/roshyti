@@ -207,9 +207,9 @@ export class DoctorsService {
       await this.notifications.notify(
         patientId,
         'PRESCRIPTION_UPDATE',
-        'New electronic prescription',
-        `${doctor.fullName} issued an electronic prescription with ${created.items.length} medicine(s).`,
-        { prescriptionId: created.id },
+        'روشتة إلكترونية جديدة',
+        `${doctor.fullName} كتب روشتة إلكترونية فيها ${created.items.length} دواء.`,
+        { prescriptionId: created.id, key: 'prescriptionIssued', params: { doctor: doctor.fullName, count: created.items.length } },
       );
     }
 

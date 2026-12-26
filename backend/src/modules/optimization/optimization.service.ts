@@ -214,9 +214,9 @@ export class OptimizationService {
       await this.notifications.notify(
         user.id,
         'PRESCRIPTION_UPDATE',
-        'No feasible plan yet',
-        response.reason ?? 'No pharmacy combination can fulfil every item right now.',
-        { optimizationRequestId: request.id },
+        'مفيش خطة متاحة دلوقتي',
+        'مفيش تشكيلة صيدليات تقدر توفّر كل الأصناف دلوقتي. جرّب تعدّل الكميات أو ابعت الروشتة تاني.',
+        { optimizationRequestId: request.id, key: 'planInfeasible', params: {} },
       );
       return {
         requestId: request.id,
@@ -241,9 +241,9 @@ export class OptimizationService {
     await this.notifications.notify(
       user.id,
       'PRESCRIPTION_UPDATE',
-      'Fulfillment plans are ready',
-      `${stored.length} plan(s) were calculated for your prescription.`,
-      { optimizationRequestId: request.id },
+      'خطط الطلب جاهزة',
+      `حسبنا ${stored.length} خطة لروشتتك.`,
+      { optimizationRequestId: request.id, key: 'plansReady', params: { count: stored.length } },
     );
 
     return {

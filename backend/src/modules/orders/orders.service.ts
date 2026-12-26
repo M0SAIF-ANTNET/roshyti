@@ -302,9 +302,9 @@ export class OrdersService {
     await this.notifications.notify(
       user.id,
       NotificationType.ORDER_UPDATE,
-      'Order placed',
-      `Order ${order.orderNumber} is waiting for pharmacy confirmation.`,
-      { orderId: order.id },
+      'طلبك اتعمل',
+      `طلب ${order.orderNumber} مستني تأكيد الصيدلية.`,
+      { orderId: order.id, key: 'orderPlaced', params: { orderNumber: order.orderNumber } },
     );
     for (const pharmacyId of pharmacyIds) {
       const staff = await this.prisma.pharmacyStaff.findMany({ where: { pharmacyId }, select: { userId: true } });
@@ -312,9 +312,9 @@ export class OrdersService {
         await this.notifications.notify(
           member.userId,
           NotificationType.ORDER_UPDATE,
-          'New order to confirm',
-          `Order ${order.orderNumber} needs your confirmation.`,
-          { orderId: order.id },
+          'فيه طلب محتاج تأكيدك',
+          `الطلب ${order.orderNumber} محتاج تأكيدك.`,
+          { orderId: order.id, key: 'orderToConfirm', params: { orderNumber: order.orderNumber } },
         );
       }
     }
@@ -529,18 +529,18 @@ export class OrdersService {
     await this.notifications.notify(
       user.id,
       NotificationType.ORDER_UPDATE,
-      'Order placed',
-      `Order ${order.orderNumber} is waiting for pharmacy confirmation.`,
-      { orderId: order.id },
+      'طلبك اتعمل',
+      `طلب ${order.orderNumber} مستني تأكيد الصيدلية.`,
+      { orderId: order.id, key: 'orderPlaced', params: { orderNumber: order.orderNumber } },
     );
     const staff = await this.prisma.pharmacyStaff.findMany({ where: { pharmacyId: pharmacy.id }, select: { userId: true } });
     for (const member of staff) {
       await this.notifications.notify(
         member.userId,
         NotificationType.ORDER_UPDATE,
-        'New order to confirm',
-        `Order ${order.orderNumber} needs your confirmation.`,
-        { orderId: order.id },
+        'فيه طلب محتاج تأكيدك',
+        `الطلب ${order.orderNumber} محتاج تأكيدك.`,
+        { orderId: order.id, key: 'orderToConfirm', params: { orderNumber: order.orderNumber } },
       );
     }
 
@@ -694,9 +694,9 @@ export class OrdersService {
     await this.notifications.notify(
       user.id,
       NotificationType.ORDER_UPDATE,
-      'Order cancelled',
-      `Order ${order.orderNumber} was cancelled.`,
-      { orderId: order.id },
+      'الطلب اتلغى',
+      `الطلب ${order.orderNumber} اتلغى.`,
+      { orderId: order.id, key: 'orderCancelled', params: { orderNumber: order.orderNumber } },
     );
     await this.audit.log({
       actorUserId: user.id,
