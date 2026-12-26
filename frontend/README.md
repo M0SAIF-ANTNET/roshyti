@@ -119,3 +119,4 @@ disables it.
 * `localStorage` is used for tokens because the API sets no cookies; an XSS in
   this app would expose the session. A cookie-based BFF would be the hardening
   step.
+
