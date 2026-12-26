@@ -164,10 +164,13 @@ function NextStop({
         </h2>
         <Badge variant="secondary">{t(`delivery.status.${task.status}` as DictKey)}</Badge>
       </div>
-      <p className="mt-2 text-[12.5px] leading-relaxed text-foreground/80">
-        {task.pharmacy?.name ?? '—'}
-        {address ? ` -> ${address.line1}${address.district ? ` · ${address.district}` : ''}` : ''}
-      </p>
+      <p className="mt-2 text-[12.5px] leading-relaxed text-foreground/80">{task.pharmacy?.name ?? '—'}</p>
+      {address && (
+        <p className="text-[12.5px] leading-relaxed text-foreground/80">
+          {address.line1}
+          {address.district ? ` · ${address.district}` : ''}
+        </p>
+      )}
       <p className="mt-1 text-[11.5px] text-muted-foreground">
         {task.estimatedMinutes ? `${t('delivery.eta')}: ${t('delivery.minutes', { n: task.estimatedMinutes })} · ` : ''}
         {t('delivery.nextStopHint')}
