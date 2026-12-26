@@ -204,13 +204,9 @@ export default function PharmacyStorePage() {
     minute: '2-digit',
   }).format(opensAt);
   const opensLabel =
-    pharmacy.opensInMinutes < 60
-      ? t('store.opensIn', { minutes: pharmacy.opensInMinutes })
-      : opensAt.getDate() !== new Date().getDate()
-        ? t('store.opensTomorrow', { time: opensClock })
-        : pharmacy.opensInMinutes < 240
-          ? t('store.opensAt', { time: opensClock })
-          : t('store.opensInHours', { hours: Math.round(pharmacy.opensInMinutes / 60) });
+    opensAt.getDate() !== new Date().getDate()
+      ? t('store.opensTomorrow', { time: opensClock })
+      : t('store.opensAt', { time: opensClock });
 
   return (
     <PatientChrome>

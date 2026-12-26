@@ -159,7 +159,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
   });
 
   const specimens = [...PHARMACIES, ...(large ? DISTRICTS.map(([district, city, lat, lng], i) => ({
-    key: `district-${i}`, name: `صيدلية روشيتي - ${district}`, license: `SIM-EG-PH-${pad(11 + i)}`,
+    key: `district-${i}`, name: `صيدلية روشيتي - ${district}`, license: `PH-EG-20${pad(11 + i)}`,
     phone: `+20100000${pad(111 + i)}`, addressLine: `${int(6, 180)} شارع فرعي - ${district}`,
     district, city, governorate: city, lat: lat + int(-2000, 2000) / 1_000_000, lng: lng + int(-2000, 2000) / 1_000_000,
     deliveryFee: String(int(1500, 6400)), radiusKm: int(4, 15), prepMinutes: int(10, 55),
@@ -177,7 +177,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
       deliveryRadiusKm: money(String(spec.radiusKm)), supportsDelivery, supportsPickup: !closed, avgPreparationMinutes: spec.prepMinutes,
       rating: money(String(p < 10 ? 360 + (p % 5) * 25 : int(340, 499))).div(100),
       isSimulated: true, approvedAt: origin, suspendedAt: closed ? at(-14 * DAY) : null,
-      suspensionReason: closed ? 'Permanently closed (simulated)' : null, ...stamp(origin),
+      suspensionReason: closed ? 'الصيدلية مقفولة.' : null, ...stamp(origin),
     });
     staff.push({ id: id('pharmacy_staff', p), pharmacyId, userId: owner.id, position: 'Owner', isManager: true, createdAt: origin });
     for (let d = 0; d < 7; d++) {
@@ -201,7 +201,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
       const serial = catalogue.length - MEDICINES.length - MARKET_EXAMPLES.length;
       const family = ['Nileva', 'DeltaVia', 'Cairovia', 'Gizamed', 'Misrlina', 'SahraLab'][serial % 6];
       const generic = exemplar.generic.replace(/[^a-z]/gi, '').slice(0, 8);
-      catalogue.push({ ...exemplar, brand: `${family} ${generic} ${pad(serial + 1, 3)}`, manufacturer: `${family} Labs (simulated)` });
+      catalogue.push({ ...exemplar, brand: `${family} ${generic} ${pad(serial + 1, 3)}`, manufacturer: `${family} Labs` });
     }
   }
   const medicines = catalogue.map((entry, m) => {
@@ -214,7 +214,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     identifiers.push({ id: id('medicine_identifiers', m * 2 + 1), medicineId, type: 'BARCODE', value: `SIM-622-${pad(m + 1, 6)}`, createdAt: origin });
     return { id: medicineId, genericName: entry.generic, brandName: entry.brand, activeIngredient: entry.ingredient,
       strength: entry.strength, dosageForm: entry.form, packSize: entry.pack, manufacturer: entry.manufacturer,
-      requiresPrescription: entry.rx, isSimulated: true, description: SIM, ...stamp(origin) } satisfies Prisma.MedicineCreateManyInput;
+      requiresPrescription: entry.rx, isSimulated: true, description: null, ...stamp(origin) } satisfies Prisma.MedicineCreateManyInput;
   });
   const unavailable = new Set(large ? medicines.slice(-8).map((m) => m.id) : []);
   const stockByMedicine = new Map<string, StockRow[]>();
@@ -338,7 +338,8 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
       const estimate = Math.max(...chosen.map(({ ph, km }) => ph.avgPreparationMinutes + Math.ceil(km * (pickup ? 3 : 4))));
       const splitPenalty = SPLIT_FEE.mul(chosen.length - 1), timePenalty = PER_MINUTE.mul(estimate);
       const penalties = splitPenalty.plus(timePenalty), amount = total([subtotal, fees, travel, penalties]);
-      const orderNumber = `SIM-ROSH-${pad(o + 1, 6)}`;
+      const datePart = `${String(createdAt.getFullYear() % 100).padStart(2, '0')}${pad(createdAt.getMonth() + 1, 2)}${pad(createdAt.getDate(), 2)}`;
+      const orderNumber = `RSH-${datePart}-${pad(o + 1, 6)}`;
       requests.push({ id: requestId, patientId: patient.id, prescriptionId: rxId, addressId: address.id, fulfillmentMethod: method,
         status: 'SUCCEEDED', priority: 'BALANCED', requestPayload: { simulated: true }, responsePayload: { simulated: true },
         durationMs: int(15, 850), createdAt: orderAt(-2), completedAt: orderAt(-1) });
@@ -347,22 +348,22 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
         pharmacyCount: chosen.length, estimatedDeliveryMinutes: estimate, isFeasible: true, explanation: SIM, rank: 0, createdAt: orderAt(-1) });
       orders.push({ id: orderId, orderNumber, patientId: patient.id, prescriptionId: rxId, planId,
         status, fulfillmentMethod: method, paymentMethod, addressId: address.id, subtotal, deliveryFees: fees, transportationCost: travel,
-        penalties, totalAmount: amount, currency: 'EGP', notes: retry ? 'محاولة سابقة، ألغاها المريض قبل إعادة الطلب.' : SIM,
+        penalties, totalAmount: amount, currency: 'EGP', notes: retry ? 'محاولة سابقة، ألغاها المريض قبل إعادة الطلب.' : null,
         estimatedDeliveryMinutes: estimate, placedAt: createdAt, confirmedAt: eventAt('RESERVED'),
         completedAt: eventAt('COMPLETED'), cancelledAt: eventAt('CANCELLED'),
-        cancellationReason: status === 'CANCELLED' ? 'Cancelled by the simulated patient before checkout' : null, updatedAt: last });
+        cancellationReason: status === 'CANCELLED' ? 'أُلغي قبل الدفع.' : null, updatedAt: last });
       const paymentStatus: PaymentStatus = status === 'CANCELLED' ? (cash ? 'PENDING' : (o % 2 ? 'REFUNDED' : 'FAILED'))
         : status === 'COMPLETED' || !cash && ['PROCESSING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(status) ? 'PAID'
         : !cash && status === 'RESERVED' ? 'AUTHORIZED' : 'PENDING';
       payments.push({ id: id('payments', o), orderId, method: paymentMethod, status: paymentStatus, amount, currency: 'EGP',
         provider: cash ? 'cash' : 'mock', providerReference: cash ? null : `SIM-MOCK-${pad(o + 1, 6)}`,
         paidAt: paymentStatus === 'REFUNDED' ? orderAt(1) : paymentStatus === 'PAID' ? (cash ? last : eventAt('PROCESSING')) : null,
-        failureReason: paymentStatus === 'FAILED' ? 'Simulated mock payment did not complete' : null, createdAt, updatedAt: last });
+        failureReason: paymentStatus === 'FAILED' ? 'الدفع ماكملش.' : null, createdAt, updatedAt: last });
       path.forEach((toStatus, index) => {
         const owner = chosen[0].ph.ownerUserId;
         const actorRole = index === 0 || status === 'CANCELLED' && toStatus === 'CANCELLED' ? 'PATIENT' : 'PHARMACY';
         events.push({ id: id('order_status_events', o * 10 + index), orderId, fromStatus: path[index - 1] ?? null, toStatus,
-          actorUserId: actorRole === 'PATIENT' ? patient.id : owner, actorRole, note: index === 0 ? 'Simulated checkout created' : `Simulated transition to ${toStatus}`,
+          actorUserId: actorRole === 'PATIENT' ? patient.id : owner, actorRole, note: index === 0 ? 'الطلب اتعمل' : `حالة الطلب: ${toStatus}`,
           createdAt: orderAt(2 * index) });
       });
       const allocationByPharmacy = new Map<string, { id: string; status: AllocationStatus }>();
@@ -376,7 +377,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
           subtotal: total(selections.filter(({ stock }) => stock.pharmacyId === ph.id).map(({ stock, qty }) => stock.price.mul(qty))),
           deliveryFee: partFee(ph), estimatedReadyMinutes: ph.avgPreparationMinutes,
           confirmedAt: aStatus === 'CONFIRMED' || aStatus === 'READY' || aStatus === 'FULFILLED' ? orderAt(status === 'PHARMACY_CONFIRMATION' ? 2 : 2 + p) : null,
-          rejectedAt: aStatus === 'REJECTED' ? last : null, rejectionReason: aStatus === 'REJECTED' ? 'Simulated pharmacy rejection' : null,
+          rejectedAt: aStatus === 'REJECTED' ? last : null, rejectionReason: aStatus === 'REJECTED' ? 'الصيدلية ماقدرتش توفّر الأصناف.' : null,
           readyAt: aStatus === 'READY' || aStatus === 'FULFILLED' ? eventAt(ready) : null,
           completedAt: aStatus === 'FULFILLED' ? last : null, createdAt, updatedAt: last });
         if (!pickup && (status === 'PROCESSING' || status === 'OUT_FOR_DELIVERY' || status === 'COMPLETED')) {
@@ -445,9 +446,9 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
   // below; the other two show the pending and rejected states.
   const doctorProfiles: Prisma.DoctorProfileCreateManyInput[] = [];
   const doctorSeeds = [
-    { email: 'doctor@roshyti.demo', phone: '+201000000004', name: 'د. أحمد سمير', license: 'SIM-EG-MD-0001',
+    { email: 'doctor@roshyti.demo', phone: '+201000000004', name: 'د. أحمد سمير', license: 'MD-EG-200001',
       specialty: 'باطنة', clinic: 'عيادة النيل', status: 'APPROVED' as const },
-    { email: 'doctor-pending@roshyti.demo', phone: '+201000000005', name: 'د. هالة منصور', license: 'SIM-EG-MD-0002',
+    { email: 'doctor-pending@roshyti.demo', phone: '+201000000005', name: 'د. هالة منصور', license: 'MD-EG-200002',
       specialty: 'أطفال', clinic: 'عيادة الأمل', status: 'PENDING' as const },
     { email: 'doctor-rejected@roshyti.demo', phone: '+201000000006', name: 'د. عمرو زكي', license: 'SIM-EG-MD-0003',
       specialty: 'قلب', clinic: 'مركز القلب', status: 'REJECTED' as const },
@@ -461,7 +462,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
       phone: spec.phone, status: spec.status, isSimulated: true,
       approvedAt: spec.status === 'APPROVED' ? origin : null,
       rejectedAt: spec.status === 'REJECTED' ? at(-3 * DAY) : null,
-      rejectionReason: spec.status === 'REJECTED' ? 'Licence could not be verified (simulated)' : null, ...stamp(origin) });
+      rejectionReason: spec.status === 'REJECTED' ? 'مش قادرين نتحقق من الترخيص.' : null, ...stamp(origin) });
     return { ...user, profileId, spec };
   });
 
