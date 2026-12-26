@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useMedicines } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import { formatPackSize } from '@/lib/format/pack';
 import type { Medicine } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 
@@ -26,7 +27,7 @@ export function MedicinePicker({
   onClear: () => void;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const params = useMemo(() => ({ q: query.trim(), limit: 5, page: 1 }), [query]);
@@ -82,7 +83,7 @@ export function MedicinePicker({
                     {medicine.brandName} · {medicine.strength}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {medicine.genericName} · {medicine.packSize}
+                    {medicine.genericName} · {formatPackSize(medicine.packSize, locale)}
                   </span>
                 </button>
               </li>

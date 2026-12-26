@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api/base';
 import type { Medicine } from '@/lib/api/types';
 import { useMedicines } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import { formatPackSize } from '@/lib/format/pack';
 import { cn } from '@/lib/utils';
 
 export interface QuickAddLine {
@@ -47,7 +48,7 @@ export function QuickAddDialog({
   onCreate: (line: QuickAddLine) => Promise<unknown>;
   onFinished?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [term, setTerm] = useState('');
   const [debounced, setDebounced] = useState('');
   const [form, setForm] = useState('');
@@ -233,7 +234,7 @@ export function QuickAddDialog({
                             <span className="ms-1.5 font-normal text-muted-foreground">{medicine.strength}</span>
                           </span>
                           <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground" dir="auto">
-                            {medicine.genericName} · {medicine.packSize}
+                            {medicine.genericName} · {formatPackSize(medicine.packSize, locale)}
                           </span>
                         </span>
                         {medicine.requiresPrescription && <Badge variant="warning">{t('medicines.requiresRx')}</Badge>}

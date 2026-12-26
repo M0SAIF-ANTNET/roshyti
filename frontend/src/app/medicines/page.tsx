@@ -14,9 +14,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { addToBasket, useBasketCount } from '@/lib/basket';
 import { useMedicines } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import { formatPackSize } from '@/lib/format/pack';
 
 export default function MedicinesPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [term, setTerm] = useState('');
   const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(1);
@@ -151,7 +152,7 @@ export default function MedicinesPage() {
                     </div>
 
                     <p className="hidden truncate text-[12.5px] text-muted-foreground sm:block" dir="auto">
-                      {medicine.packSize}
+                      {formatPackSize(medicine.packSize, locale)}
                     </p>
                     <p
                       className="hidden truncate text-[12.5px] text-muted-foreground sm:block"

@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { medicinesApi, pharmaciesApi } from '@/lib/api/endpoints';
 import { useAddresses, usePaymentsConfig, usePharmacyStore, useStoreOrder } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import { formatPackSize } from '@/lib/format/pack';
 import { formatMoney } from '@/lib/format/money';
 
 const PAYMENT_METHODS = [
@@ -317,7 +318,7 @@ export default function PharmacyStorePage() {
                       <span className="ms-2 font-normal text-muted-foreground">{row.strength}</span>
                     </p>
                     <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground" dir="auto">
-                      {row.genericName} · {row.packSize}
+                      {row.genericName} · {formatPackSize(row.packSize, locale)}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <Money value={row.price} className="text-[13.5px] font-medium" />

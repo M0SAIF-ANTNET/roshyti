@@ -16,6 +16,7 @@ import { addToBasket } from '@/lib/basket';
 import { haversineKm, useDeviceLocation, type Coords } from '@/lib/geo';
 import { useAddresses, useAvailability, useMedicine } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import { formatPackSize } from '@/lib/format/pack';
 import type { DictKey } from '@/lib/i18n';
 import { formatMoney } from '@/lib/format/money';
 
@@ -80,7 +81,7 @@ export default function MedicineDetailPage() {
     ? [
         { label: t('medicines.ingredient'), value: medicine.data.activeIngredient },
         { label: t('medicines.form'), value: t(`form.${medicine.data.dosageForm}` as DictKey) },
-        { label: t('medicines.packSize'), value: medicine.data.packSize },
+        { label: t('medicines.packSize'), value: formatPackSize(medicine.data.packSize, locale) },
         { label: t('medicines.manufacturer'), value: medicine.data.manufacturer },
       ]
     : [];

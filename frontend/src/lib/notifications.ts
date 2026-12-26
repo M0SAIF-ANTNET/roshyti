@@ -31,8 +31,8 @@ const COPY: Record<string, { ar: Pair; en: Pair }> = {
     en: ['No plan yet', 'No pharmacy combination can fulfil every item right now. Try changing the quantities or sending the prescription again.'],
   },
   plansReady: {
-    ar: ['خطط الطلب جاهزة', 'حسبنا {count} خطة لروشتتك.'],
-    en: ['Order plans ready', 'We calculated {count} plans for your prescription.'],
+    ar: ['خطط الطلب جاهزة', 'حسبنا {count} لروشتتك.'],
+    en: ['Order plans ready', 'We calculated {count} for your prescription.'],
   },
   transferProof: {
     ar: ['فيه إثبات تحويل محتاج مراجعتك', 'الطلب {orderNumber} فيه صورة تحويل مستنية تأكيدك.'],
@@ -47,8 +47,8 @@ const COPY: Record<string, { ar: Pair; en: Pair }> = {
     en: ['Transfer not confirmed', '{pharmacy} could not confirm the transfer for order {orderNumber}: {reason}'],
   },
   prescriptionIssued: {
-    ar: ['روشتة إلكترونية جديدة', '{doctor} كتب روشتة إلكترونية فيها {count} دواء.'],
-    en: ['New electronic prescription', '{doctor} issued an electronic prescription with {count} medicines.'],
+    ar: ['روشتة إلكترونية جديدة', '{doctor} كتب روشتة إلكترونية فيها {count}.'],
+    en: ['New electronic prescription', '{doctor} issued an electronic prescription with {count}.'],
   },
   accountUpdated: {
     ar: ['بيانات الحساب اتحدثت', 'فريق الدعم حدّث بيانات حسابك.'],
@@ -107,6 +107,26 @@ const STATUS_GROUP: Record<string, 'ORDER' | 'USER' | 'PHARMACY' | 'DOCTOR'> = {
   orderStatus: 'ORDER',
 };
 
+/**
+ * Arabic counts change the noun: one, two, three to ten and eleven-plus each take a
+ * different form. English only needs a plural suffix.
+ */
+function counted(locale: Locale, count: string | number, forms: [string, string, string, string], english: [string, string]): string {
+  const n = Number(count);
+  if (!Number.isFinite(n)) return String(count);
+  if (locale !== 'ar') return `${n} ${n === 1 ? english[0] : english[1]}`;
+  const [one, two, few, many] = forms;
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${n} ${few}`;
+  return `${n} ${many}`;
+}
+
+const COUNTED: Record<string, { forms: [string, string, string, string]; english: [string, string] }> = {
+  plansReady: { forms: ['خطة واحدة', 'خطتين', 'خطط', 'خطة'], english: ['plan', 'plans'] },
+  prescriptionIssued: { forms: ['دواء واحد', 'دواءين', 'أدوية', 'دواء'], english: ['medicine', 'medicines'] },
+};
+
 function readMeta(data: unknown): { key?: string; params?: Params } {
   if (!data || typeof data !== 'object') return {};
   const record = data as { key?: unknown; params?: unknown };
@@ -145,6 +165,10 @@ export function notificationText(
   if (!key || !entry) return { title: notification.title, body: notification.body };
 
   const params: Params = { ...(rawParams ?? {}) };
+  const countedRule = COUNTED[key];
+  if (countedRule && params.count !== undefined) {
+    params.count = counted(locale, params.count, countedRule.forms, countedRule.english);
+  }
   if (typeof params.status === 'string') {
     params.status = localiseStatus(key, params.status, locale);
   }

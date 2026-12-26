@@ -13,6 +13,7 @@ import { ApiError } from '@/lib/api/base';
 import type { BlockingMedicine, Medicine } from '@/lib/api/types';
 import { useAddresses, useCreateOptimization, useMedicines } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
+import { formatPackSize } from '@/lib/format/pack';
 
 const STORAGE_KEY = 'roshyti.basket';
 
@@ -44,7 +45,7 @@ function readBasket(): BasketItem[] {
  * blocking medicines, and the patient can drop them in one action.
  */
 export default function BasketPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const router = useRouter();
   const [items, setItems] = useState<BasketItem[]>([]);
   const [ready, setReady] = useState(false);
@@ -181,7 +182,7 @@ export default function BasketPage() {
                         {medicine.brandName} · {medicine.strength}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
-                        {medicine.genericName} · {medicine.packSize}
+                        {medicine.genericName} · {formatPackSize(medicine.packSize, locale)}
                         {medicine.requiresPrescription && <Badge variant="warning">{t('ocr.needsRx')}</Badge>}
                       </span>
                     </span>
