@@ -36,10 +36,4 @@ RUN mkdir -p .next/cache && chown nextjs:nodejs .next/cache
 USER nextjs
 EXPOSE 3000
 
-# Ten minutes, not thirty seconds: on a platform that keeps a warm instance for
-# a while after each request, a 30 s self-ping is a keep-alive that bills memory
-# around the clock. The probe still catches a wedged server, just slowly.
-HEALTHCHECK --interval=10m --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-
 CMD ["node", "server.js"]

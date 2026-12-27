@@ -4,8 +4,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  OnModuleDestroy,
-  OnModuleInit,
 } from '@nestjs/common';
 import { InventoryChangeReason, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -50,32 +48,68 @@ export function availableQuantity(row: { quantity: number; reservedQuantity: num
   return row.quantity - row.reservedQuantity;
 }
 
+/** How often an instance will look for expired holds while serving requests. */
+const SWEEP_INTERVAL_MS = 3 * 60_000;
+/** Advisory-lock key so two instances never sweep at the same time. */
+const SWEEP_LOCK_KEY = 918_273_645;
+
 @Injectable()
-export class InventoryService implements OnModuleInit, OnModuleDestroy {
+export class InventoryService {
   private readonly logger = new Logger(InventoryService.name);
-  private expiryTimer?: NodeJS.Timeout;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly context: PharmacyContextService,
   ) {}
 
-  onModuleInit(): void {
-    // Expired reservations release their hold every minute. A single process is
-    // assumed in V1; with several replicas this should move to a BullMQ job.
-    this.expiryTimer = setInterval(() => {
-      void this.expireStaleReservations().catch((error) => {
-        this.logger.warn(`Reservation expiry sweep failed: ${error instanceof Error ? error.message : String(error)}`);
-      });
-    }, 60_000);
-    this.expiryTimer.unref?.();
+  /**
+   * Expired reservations are released from the request path, not from a timer:
+   * a resident interval would keep an instance alive around the clock, and the
+   * deployment has to be free to scale to zero. The throttle below keeps it to
+   * one sweep every few minutes per instance, and the advisory lock keeps two
+   * instances from sweeping at the same time.
+   */
+  private lastSweepAt = 0;
+  private sweeping = false;
+
+  private maybeSweepExpiredReservations(): void {
+    const now = Date.now();
+    if (this.sweeping || now - this.lastSweepAt < SWEEP_INTERVAL_MS) return;
+    this.sweeping = true;
+    this.lastSweepAt = now;
+    void this.sweepExpiredReservations().finally(() => {
+      this.sweeping = false;
+    });
   }
 
-  onModuleDestroy(): void {
-    if (this.expiryTimer) clearInterval(this.expiryTimer);
+  private async sweepExpiredReservations(): Promise<void> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_lock(${SWEEP_LOCK_KEY}) AS locked`;
+        if (!rows[0]?.locked) return;
+        try {
+          const stale = await tx.inventoryReservation.findMany({
+            where: { status: 'ACTIVE', expiresAt: { lt: new Date() } },
+            select: { orderId: true },
+            take: 200,
+          });
+          const orderIds = [...new Set(stale.map((row) => row.orderId).filter((id): id is string => Boolean(id)))];
+          let released = 0;
+          for (const orderId of orderIds) {
+            released += await this.releaseForOrder(tx, orderId, 'EXPIRY');
+          }
+          if (released > 0) this.logger.log(`Released ${released} expired reservation(s)`);
+        } finally {
+          await tx.$executeRaw`SELECT pg_advisory_unlock(${SWEEP_LOCK_KEY})`;
+        }
+      });
+    } catch (error) {
+      this.logger.warn(`Reservation expiry sweep failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   async list(userId: string, query: InventoryListQueryDto) {
+    this.maybeSweepExpiredReservations();
     const pharmacy = await this.context.requirePharmacy(userId);
     const { skip, take, page, limit } = pageArgs(query as unknown as { page?: number; limit?: number });
     const where: Prisma.InventoryWhereInput = { pharmacyId: pharmacy.id };
