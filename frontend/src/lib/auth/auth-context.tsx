@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import {
   clearSession,
   getSession,
+  isAccessTokenFresh,
   refreshSession,
   setSession,
   subscribe,
@@ -58,7 +59,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     (async () => {
       try {
-        const session = await refreshSession().catch(() => getSession());
+        // Only rotate when the stored access token is actually stale: a refresh
+        // is a network round trip, and doing it on every page load provisioned
+        // the API once per visit for nothing.
+        const session = isAccessTokenFresh(stored) ? stored : await refreshSession().catch(() => getSession());
         if (cancelled || !session) return;
         const me = await authApi.me();
         if (cancelled) return;
