@@ -4,10 +4,14 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { buildMeta, pageArgs } from '../../common/dto/pagination.dto';
 import { CreateMedicineDto, MedicineSearchQueryDto, UpdateMedicineDto } from './dto/medicine.dto';
 import { brandNamesForTerm } from './medicine-aliases';
+import { InventoryService } from '../inventory/inventory.service';
 
 @Injectable()
 export class MedicinesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly inventory: InventoryService,
+  ) {}
 
   async search(query: MedicineSearchQueryDto) {
     const { skip, take, page, limit } = pageArgs(query);
@@ -54,6 +58,11 @@ export class MedicinesService {
    * simply does not appear as available.
    */
   async availability(id: string) {
+    // reservedQuantity only falls when an expired hold is released, and the
+    // release sweep lives on the inventory path. Without this, an abandoned
+    // hold would keep a medicine looking sold out to patients until a
+    // pharmacist happened to open their inventory screen.
+    await this.inventory.sweepExpiredIfDue();
     await this.findOne(id);
     const rows = await this.prisma.inventory.findMany({
       where: { medicineId: id, pharmacy: { status: 'APPROVED' } },

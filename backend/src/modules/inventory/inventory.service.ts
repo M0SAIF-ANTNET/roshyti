@@ -72,14 +72,22 @@ export class InventoryService {
   private lastSweepAt = 0;
   private sweeping = false;
 
-  private maybeSweepExpiredReservations(): void {
+  /**
+   * Sweep now if one is due. Callers that show stock to a patient await this so
+   * the read that triggers the sweep already sees the released quantities; the
+   * pharmacist list can fire and forget. Throttled per instance, and the
+   * advisory lock inside keeps instances from overlapping.
+   */
+  async sweepExpiredIfDue(): Promise<void> {
     const now = Date.now();
     if (this.sweeping || now - this.lastSweepAt < SWEEP_INTERVAL_MS) return;
     this.sweeping = true;
     this.lastSweepAt = now;
-    void this.sweepExpiredReservations().finally(() => {
+    try {
+      await this.sweepExpiredReservations();
+    } finally {
       this.sweeping = false;
-    });
+    }
   }
 
   private async sweepExpiredReservations(): Promise<void> {
@@ -109,7 +117,7 @@ export class InventoryService {
   }
 
   async list(userId: string, query: InventoryListQueryDto) {
-    this.maybeSweepExpiredReservations();
+    void this.sweepExpiredIfDue();
     const pharmacy = await this.context.requirePharmacy(userId);
     const { skip, take, page, limit } = pageArgs(query as unknown as { page?: number; limit?: number });
     const where: Prisma.InventoryWhereInput = { pharmacyId: pharmacy.id };
@@ -542,21 +550,5 @@ export class InventoryService {
       });
     }
     return reservations.length;
-  }
-
-  /** Background sweep: release holds that were never confirmed in time. */
-  async expireStaleReservations(): Promise<number> {
-    const stale = await this.prisma.inventoryReservation.findMany({
-      where: { status: 'ACTIVE', expiresAt: { lt: new Date() } },
-      select: { orderId: true },
-      take: 200,
-    });
-    const orderIds = [...new Set(stale.map((row) => row.orderId).filter((id): id is string => Boolean(id)))];
-    let released = 0;
-    for (const orderId of orderIds) {
-      released += await this.prisma.$transaction((tx) => this.releaseForOrder(tx, orderId, 'EXPIRY'));
-    }
-    if (released > 0) this.logger.log(`Released ${released} expired reservation(s)`);
-    return released;
   }
 }
