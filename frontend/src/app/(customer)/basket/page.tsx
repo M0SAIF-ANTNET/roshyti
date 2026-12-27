@@ -178,7 +178,9 @@ export default function BasketPage() {
                 {results.map((medicine) => (
                   <li key={medicine.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-card px-4 py-3.5 shadow-sm">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13.5px] font-medium">
+                      {/* Two lines, not one: in an RTL page a Latin name cut to one
+                          line loses its beginning, which is the brand. */}
+                      <span className="line-clamp-2 text-[13.5px] font-medium" dir="auto">
                         {medicine.brandName} · {medicine.strength}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
