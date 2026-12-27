@@ -1,7 +1,7 @@
 'use client';
 
 import { FileUp, History, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { DateField } from '@/components/common/date-field';
@@ -36,6 +36,11 @@ export default function InventoryPage() {
   const { t, locale } = useI18n();
   const [term, setTerm] = useState('');
   const [lowStock, setLowStock] = useState(false);
+  // The dashboard's low-stock warning links here with ?low=1; land on the
+  // filtered list instead of making the pharmacist find the toggle.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('low') === '1') setLowStock(true);
+  }, []);
   const [page, setPage] = useState(1);
   const query = useInventory({ q: term.trim(), lowStock, page, limit: 10 });
   const actions = useInventoryActions();

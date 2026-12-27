@@ -110,7 +110,7 @@ export default function PortalOverviewPage() {
             )}
             {data.lowStockCount > 0 && (
               <Button asChild size="sm" variant="outline">
-                <Link href="/portal/inventory">{t('portal.reviewStock')}</Link>
+                <Link href="/portal/inventory?low=1">{t('portal.reviewStock')}</Link>
               </Button>
             )}
           </div>
