@@ -150,8 +150,8 @@ export default function PrescriptionDetailPage() {
                 {t('prescriptions.items')}
               </h2>
               <p className="text-[11.5px] text-muted-foreground">
-                <span className="numeric">{matched}</span> / <span className="numeric">{prescription.items.length}</span>{' '}
-                {t('prescriptions.matched')}
+                <span className="numeric">{matched}</span> {t('prescriptions.matchedFrom')}{' '}
+                <span className="numeric">{prescription.items.length}</span> {t('prescriptions.matched')}
               </p>
             </div>
 

@@ -80,6 +80,7 @@ export const enPages = {
   'prescriptions.itemName': 'Medicine name',
   'prescriptions.itemNamePlaceholder': 'Type the name as written',
   'prescriptions.quantity': 'Quantity',
+  'prescriptions.matchedFrom': 'of',
   'prescriptions.matched': 'Matched',
   'prescriptions.unmatched': 'Not matched',
   'prescriptions.match': 'Match',

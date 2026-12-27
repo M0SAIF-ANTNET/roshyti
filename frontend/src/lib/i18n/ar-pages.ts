@@ -80,6 +80,7 @@ export const arPages = {
   'prescriptions.itemName': 'اسم الدواء',
   'prescriptions.itemNamePlaceholder': 'اكتب الاسم كما في الروشتة',
   'prescriptions.quantity': 'الكمية',
+  'prescriptions.matchedFrom': 'من',
   'prescriptions.matched': 'مطابق للكتالوج',
   'prescriptions.unmatched': 'غير مطابق',
   'prescriptions.match': 'مطابقة',
