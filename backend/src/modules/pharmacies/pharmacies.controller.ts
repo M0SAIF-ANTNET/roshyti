@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Patch, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RoleName } from '@prisma/client';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -15,6 +15,7 @@ export class PharmaciesController {
 
   @Public()
   @Get()
+  @Header('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600')
   @ApiOperation({ summary: 'Public directory of approved pharmacies (optional distance filter)' })
   list(@Query() query: PharmacyListQueryDto) {
     return this.pharmacies.list(query);
@@ -54,6 +55,8 @@ export class PharmaciesController {
 
   @Public()
   @Get(':id/store')
+  // A store page is read far more often than its stock changes.
+  @Header('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120')
   @ApiOperation({ summary: 'Public storefront: pharmacy profile plus the catalogue it has in stock' })
   store(@Param('id', new ParseUUIDPipe()) id: string, @Query() query: PharmacyStoreQueryDto) {
     return this.pharmacies.store(id, query);
@@ -61,6 +64,7 @@ export class PharmaciesController {
 
   @Public()
   @Get(':id')
+  @Header('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600')
   @ApiOperation({ summary: 'Public pharmacy profile' })
   findOne(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.pharmacies.findOne(id);

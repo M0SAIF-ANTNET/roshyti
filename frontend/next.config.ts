@@ -25,6 +25,13 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
         ],
       },
+      // The public pages are client-rendered shells with no per-visitor data, so
+      // the CDN can answer repeat visits instead of provisioning a function for
+      // each one. Signed-in screens are deliberately not in this list.
+      {
+        source: '/(|medicines|store/:path*)',
+        headers: [{ key: 'Cache-Control', value: 'public, s-maxage=60, stale-while-revalidate=600' }],
+      },
     ];
   },
 };
