@@ -9,6 +9,19 @@ import { canTransition, deriveStatusFromAllocations } from '../src/modules/order
 import { canonicalPayload, payloadHash, signPayload } from '../src/common/prescriptions/signing';
 import { DEMO_ADDRESSES, DISTRICTS, FAMILY_NAMES, FIRST_NAMES, MARKET_EXAMPLES, MEDICINES, PHARMACIES } from './seed-specs';
 
+/**
+ * Names for the extra district pharmacies. The platform's own name is not one of
+ * them: a marketplace whose name fills four fifths of its shops reads as filler.
+ */
+const EXTRA_PHARMACY_NAMES = [
+  'الأمل', 'الحياة', 'السلام', 'النهضة', 'الرواد', 'المروة', 'العروبة', 'الشرق',
+  'الفردوس', 'الياسمين', 'النخيل', 'الوفاء', 'الأمانة', 'البركة', 'الكوثر', 'الصفا',
+  'الهدى', 'الرضا', 'النجاة', 'الشفيع', 'المختار', 'الأندلس', 'القاهرة', 'النيل',
+  'الزهور', 'الفتح', 'الإيمان', 'الصحة', 'العافية', 'الدواء', 'البستان', 'السنابل',
+  'الندى', 'الميزان', 'التوفيق', 'الرعاية', 'الحكمة', 'السعادة', 'اليسر', 'الوفاق',
+];
+
+
 import { id, loadDataset, TABLES, type Table, uuid } from './seed-db';
 
 const MINUTE = 60_000;
@@ -167,7 +180,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
   });
 
   const specimens = [...PHARMACIES, ...(large ? DISTRICTS.map(([district, city, lat, lng], i) => ({
-    key: `district-${i}`, name: `صيدلية روشيتي - ${district}`, license: `PH-EG-20${pad(11 + i)}`,
+    key: `district-${i}`, name: `صيدلية ${EXTRA_PHARMACY_NAMES[i % EXTRA_PHARMACY_NAMES.length]} - ${district}`, license: `PH-EG-20${pad(11 + i)}`,
     phone: `+20100000${pad(111 + i)}`, addressLine: `${int(6, 180)} شارع فرعي - ${district}`,
     district, city, governorate: city, lat: lat + int(-2000, 2000) / 1_000_000, lng: lng + int(-2000, 2000) / 1_000_000,
     deliveryFee: String(int(1500, 6400)), radiusKm: int(4, 15), prepMinutes: int(10, 55),
