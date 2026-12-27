@@ -72,6 +72,8 @@ export function useMedicines(params: MedicineSearchParams) {
     queryKey: qk.medicines(params),
     queryFn: () => medicinesApi.search(params),
     placeholderData: (previous) => previous,
+    // The catalog barely moves; a session does not need to re-ask per screen.
+    staleTime: 5 * 60_000,
   });
 }
 
@@ -80,6 +82,7 @@ export function useMedicine(id: string | null) {
     queryKey: qk.medicine(id ?? ''),
     queryFn: () => medicinesApi.findOne(id as string),
     enabled: Boolean(id),
+    staleTime: 5 * 60_000,
   });
 }
 
@@ -88,6 +91,8 @@ export function useAvailability(id: string | null) {
     queryKey: qk.availability(id ?? ''),
     queryFn: () => medicinesApi.availability(id as string),
     enabled: Boolean(id),
+    // Stock moves; a minute is the same window the CDN holds it for.
+    staleTime: 60_000,
   });
 }
 
@@ -96,6 +101,7 @@ export function usePharmacies(params: PharmacySearchParams) {
     queryKey: qk.pharmacies(params),
     queryFn: () => pharmaciesApi.list(params),
     placeholderData: (previous) => previous,
+    staleTime: 5 * 60_000,
   });
 }
 
@@ -263,6 +269,7 @@ export function usePharmacyStore(id: string, params: { q?: string; page?: number
     queryKey: qk.pharmacyStore(id, params),
     queryFn: () => pharmaciesApi.store(id, params),
     placeholderData: (previous) => previous,
+    staleTime: 60_000,
   });
 }
 
