@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
       // the CDN can answer repeat visits instead of provisioning a function for
       // each one. Signed-in screens are deliberately not in this list.
       {
-        source: '/(|medicines|store/:path*)',
+        source: '/(|medicines|login|register|register/:path*|store/:path*)',
         headers: [{ key: 'Cache-Control', value: 'public, s-maxage=60, stale-while-revalidate=600' }],
       },
     ];

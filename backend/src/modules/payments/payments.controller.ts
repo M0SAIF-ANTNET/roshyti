@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   ParseUUIDPipe,
   Post,
@@ -29,6 +30,9 @@ export class PaymentsController {
 
   @Public()
   @Get('payments/config')
+  // Modes and the transfer details: the same for everyone, and read on every
+  // checkout. Five minutes at the CDN costs nothing and saves the invocation.
+  @Header('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
   @ApiOperation({ summary: 'Which payment modes the platform currently offers (test or live)' })
   config() {
     return this.payments.config();
