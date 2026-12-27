@@ -97,11 +97,13 @@ export class PrescriptionFilesService {
           allowOverwrite: false,
         });
       } catch (error) {
-        this.logger.error(
-          `Cannot store prescription file ${storedName}: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        const reason = error instanceof Error ? error.message : String(error);
+        this.logger.error(`Cannot store prescription file ${storedName}: ${reason}`);
+        // The reason is the object store's own words (a missing store, a
+        // rejected access mode). It never contains the token, and without it a
+        // refused upload is impossible to diagnose from the client side.
         throw new ServiceUnavailableException(
-          'Prescription storage refused the file. Nothing was saved; the file was discarded rather than recorded as uploaded.',
+          `Prescription storage refused the file: ${reason.slice(0, 200)}. Nothing was saved; the file was discarded rather than recorded as uploaded.`,
         );
       }
 
