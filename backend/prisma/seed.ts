@@ -200,7 +200,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
       const exemplar = rx ? rxPool[ri++ % rxPool.length] : otcPool[oi++ % otcPool.length];
       const serial = catalogue.length - MEDICINES.length - MARKET_EXAMPLES.length;
       const family = ['Nileva', 'DeltaVia', 'Cairovia', 'Gizamed', 'Misrlina', 'SahraLab'][serial % 6];
-      const generic = exemplar.generic.replace(/[^a-z]/gi, '').slice(0, 8);
+      const generic = exemplar.generic.replace(/[^a-z ]/gi, '');
       catalogue.push({ ...exemplar, brand: `${family} ${generic} ${pad(serial + 1, 3)}`, manufacturer: `${family} Labs` });
     }
   }
