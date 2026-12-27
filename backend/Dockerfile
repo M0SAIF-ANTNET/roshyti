@@ -41,7 +41,8 @@ EXPOSE 4000
 # the project shares one PORT project variable, so the deploy sets it to 8080
 # for all three services; here it stays 4000 for docker compose.
 #
-# Migrations run before the API starts; the container is idempotent on restart.
-# `prisma migrate deploy` uses DATABASE_URL_UNPOOLED (see prisma/schema.prisma),
-# which is the direct Neon connection a migration needs.
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
+# Migrations are applied out-of-band, not on the boot path: a failing or blocked
+# migrate step takes the whole API down with it. Run `prisma migrate deploy`
+# against DATABASE_URL_UNPOOLED (see prisma/schema.prisma) before a release, then
+# let the container do nothing but serve.
+CMD ["node", "dist/main.js"]
