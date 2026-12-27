@@ -7,7 +7,6 @@ import { StatusBadge } from '@/components/common/status-badge';
 import { DoctorStateNotice } from '@/components/doctor/doctor-state-notice';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatCode } from '@/lib/prescriptions/verification';
 import { useDoctorPrescriptions, useDoctorProfile } from '@/lib/queries';
 import { useI18n } from '@/lib/i18n';
@@ -97,53 +96,40 @@ export default function DoctorDashboardPage() {
             )}
 
             {prescriptions.length > 0 && (
-              <div className="mt-3 overflow-x-auto border-y border-border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('doctor.code')}</TableHead>
-                      <TableHead>{t('doctor.patient')}</TableHead>
-                      <TableHead className="hidden sm:table-cell">{t('doctor.issuedAt')}</TableHead>
-                      <TableHead className="hidden md:table-cell">{t('doctor.items')}</TableHead>
-                      <TableHead>{t('doctor.status')}</TableHead>
-                      <TableHead className="text-end">
-                        <span className="sr-only">{t('actions.view')}</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {prescriptions.map((prescription) => (
-                      <TableRow key={prescription.id}>
-                        <TableCell>
-                          <code dir="ltr" className="whitespace-nowrap font-mono text-[12px] tracking-[0.08em]">
-                            {formatCode(prescription.verificationCode)}
-                          </code>
-                        </TableCell>
-                        <TableCell className="text-[12.5px]">
-                          {prescription.patient?.fullName ?? (
-                            <span className="text-muted-foreground">{t('doctor.awaitingClaim')}</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="hidden text-[12px] text-muted-foreground sm:table-cell">
+              <ul className="mt-3 space-y-2">
+                {prescriptions.map((prescription) => (
+                  <li key={prescription.id}>
+                    {/* Cards instead of a table: at 390 the patient name was
+                        wrapping to three lines to leave room for five columns. */}
+                    <Link
+                      href={`/doctor/prescriptions/${prescription.id}`}
+                      className="group block rounded-lg bg-card px-4 py-4 shadow-sm transition-shadow hover:shadow-md"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <code dir="ltr" className="whitespace-nowrap font-mono text-[12px] tracking-[0.08em]">
+                          {formatCode(prescription.verificationCode)}
+                        </code>
+                        <StatusBadge kind="PRESCRIPTION" status={prescription.status} />
+                      </div>
+                      <div className="mt-2 flex items-end justify-between gap-3">
+                        <p className="min-w-0 text-[11.5px] leading-relaxed text-muted-foreground">
+                          <span className="text-[12.5px] text-foreground">
+                            {prescription.patient?.fullName ?? t('doctor.awaitingClaim')}
+                          </span>
+                          {' · '}
                           {prescription.issuedAt ? formatDate(prescription.issuedAt, locale) : '—'}
-                        </TableCell>
-                        <TableCell className="numeric hidden text-[12px] md:table-cell">{prescription.items.length}</TableCell>
-                        <TableCell>
-                          <StatusBadge kind="PRESCRIPTION" status={prescription.status} />
-                        </TableCell>
-                        <TableCell className="text-end">
-                          <Button asChild variant="ghost" size="sm">
-                            <Link href={`/doctor/prescriptions/${prescription.id}`}>
-                              {t('actions.view')}
-                              <ArrowRight className="rtl:rotate-180" aria-hidden />
-                            </Link>
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                          {' · '}
+                          <span className="numeric">{prescription.items.length}</span> {t('units.items')}
+                        </p>
+                        <ArrowRight
+                          className="size-4 shrink-0 text-muted-foreground/60 transition-transform duration-200 ease-out group-hover:-translate-x-0.5 group-hover:text-foreground rtl:rotate-180"
+                          aria-hidden
+                        />
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
 
