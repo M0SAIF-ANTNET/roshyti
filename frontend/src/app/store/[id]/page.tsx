@@ -313,11 +313,11 @@ export default function PharmacyStorePage() {
               return (
                 <li key={row.inventoryId} className="flex items-center gap-3 py-4 sm:px-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-medium" dir="auto">
+                    <p className="line-clamp-2 text-[15px] font-medium sm:truncate sm:line-clamp-none" dir="auto">
                       {row.brandName}
                       <span className="ms-2 font-normal text-muted-foreground">{row.strength}</span>
                     </p>
-                    <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground" dir="auto">
+                    <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted-foreground sm:truncate sm:line-clamp-none" dir="auto">
                       {row.genericName} · {formatPackSize(row.packSize, locale)}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">

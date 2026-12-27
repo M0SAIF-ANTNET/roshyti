@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Plus, Search, ShoppingBasket } from 'lucide-react';
+import { ArrowRight, FileUp, Plus, Search, ShoppingBasket } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState, ErrorState } from '@/components/common/states';
@@ -142,11 +142,11 @@ export default function MedicinesPage() {
                     <div className="min-w-0">
                       {/* dir=auto: a Latin name truncates at its right end, an Arabic
                           name at its left, so the visible part is always the start. */}
-                      <p className="truncate text-[15px] font-medium text-foreground" dir="auto">
+                      <p className="line-clamp-2 text-[15px] font-medium text-foreground sm:truncate sm:line-clamp-none" dir="auto">
                         {medicine.brandName}
                         <span className="ms-2 font-normal text-muted-foreground">{medicine.strength}</span>
                       </p>
-                      <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground" dir="auto">
+                      <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted-foreground sm:truncate sm:line-clamp-none" dir="auto">
                         {medicine.genericName}
                       </p>
                     </div>
@@ -175,8 +175,13 @@ export default function MedicinesPage() {
 
                   {medicine.requiresPrescription ? (
                     <Button asChild variant="outline" size="sm" className="shrink-0">
-                      <Link href="/prescriptions/new" title={t('medicines.needPrescription')}>
-                        {t('medicines.uploadPrescription')}
+                      <Link
+                        href="/prescriptions/new"
+                        title={t('medicines.needPrescription')}
+                        aria-label={`${t('medicines.uploadPrescription')}: ${medicine.brandName}`}
+                      >
+                        <FileUp aria-hidden />
+                        <span className="hidden sm:inline">{t('medicines.uploadPrescription')}</span>
                       </Link>
                     </Button>
                   ) : (
