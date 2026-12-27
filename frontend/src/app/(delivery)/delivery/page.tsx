@@ -165,6 +165,19 @@ function NextStop({
         <Badge variant="secondary">{t(`delivery.status.${task.status}` as DictKey)}</Badge>
       </div>
       <p className="mt-2 text-[12.5px] leading-relaxed text-foreground/80">{task.pharmacy?.name ?? '—'}</p>
+      {/* What the courier needs before knocking: how much to collect, how many
+          items, and who is on the other side of the door. */}
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-foreground/80">
+        <span className="numeric">{task.itemCount}</span> {t('delivery.items')}
+        <span aria-hidden className="text-muted-foreground/50">·</span>
+        <Money value={task.total} strong />
+        {address?.recipientName ? (
+          <>
+            <span aria-hidden className="text-muted-foreground/50">·</span>
+            <span>{address.recipientName}</span>
+          </>
+        ) : null}
+      </p>
       {address && (
         <p className="text-[12.5px] leading-relaxed text-foreground/80">
           {address.line1}
