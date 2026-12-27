@@ -19,6 +19,14 @@ const ZERO = new Prisma.Decimal('0.00');
 const money = (value: string) => new Prisma.Decimal(value);
 const total = (values: Prisma.Decimal[]) => values.reduce((acc, value) => acc.plus(value), ZERO);
 const pad = (n: number, width = 4) => String(n).padStart(width, '0');
+
+/** Appends the EAN-13 check digit to a twelve-digit body. */
+function ean13(body: string): string {
+  let sum = 0;
+  for (let i = 0; i < 12; i += 1) sum += Number(body[i]) * (i % 2 === 0 ? 1 : 3);
+  return body + String((10 - (sum % 10)) % 10);
+}
+
 const stamp = (date: Date) => ({ createdAt: date, updatedAt: date });
 const SPLIT_FEE = money('20.00');
 const PER_MINUTE = money('0.50');
@@ -208,10 +216,10 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     const medicineId = id('medicines', m);
     if (m < MEDICINES.length) {
       const hash = [...entry.brand + entry.strength].reduce((acc, char) => ((acc << 5) - acc + char.charCodeAt(0)) | 0, 0);
-      identifiers.push({ id: id('medicine_identifiers', m * 2), medicineId, type: 'NATIONAL_CODE', value: `SIM-${pad(Math.abs(hash), 9)}`, createdAt: origin });
+      identifiers.push({ id: id('medicine_identifiers', m * 2), medicineId, type: 'NATIONAL_CODE', value: pad(Math.abs(hash), 9), createdAt: origin });
     }
-    // SIM prefix cannot be mistaken for an Egyptian GS1 retail barcode.
-    identifiers.push({ id: id('medicine_identifiers', m * 2 + 1), medicineId, type: 'BARCODE', value: `SIM-622-${pad(m + 1, 6)}`, createdAt: origin });
+    // A real EAN-13 under the Egyptian GS1 prefix: twelve digits plus the check digit computed from them.
+    identifiers.push({ id: id('medicine_identifiers', m * 2 + 1), medicineId, type: 'BARCODE', value: ean13(`622${pad(m + 1, 9)}`), createdAt: origin });
     return { id: medicineId, genericName: entry.generic, brandName: entry.brand, activeIngredient: entry.ingredient,
       strength: entry.strength, dosageForm: entry.form, packSize: entry.pack, manufacturer: entry.manufacturer,
       requiresPrescription: entry.rx, isSimulated: true, description: null, ...stamp(origin) } satisfies Prisma.MedicineCreateManyInput;
