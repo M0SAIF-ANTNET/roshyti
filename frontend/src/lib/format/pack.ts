@@ -36,6 +36,6 @@ export function formatPackSize(packSize: string | null | undefined, locale: stri
   if (locale !== 'ar') return packSize;
   const match = /^(\d+(?:[.,]\d+)?)\s*([A-Za-z]+)$/.exec(packSize.trim());
   if (!match) return packSize;
-  const unit = UNITS[match[2].toLowerCase()];
+  const unit = match[2] ? UNITS[match[2].toLowerCase()] : undefined;
   return unit ? `${match[1]} ${unit}` : packSize;
 }
