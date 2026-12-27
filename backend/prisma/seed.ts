@@ -13,6 +13,9 @@ import { DEMO_ADDRESSES, DISTRICTS, FAMILY_NAMES, FIRST_NAMES, MARKET_EXAMPLES, 
  * Names for the extra district pharmacies. The platform's own name is not one of
  * them: a marketplace whose name fills four fifths of its shops reads as filler.
  */
+/** Invented brands the catalogue is spread across; none of them is the platform. */
+const CATALOGUE_BRANDS = ['Nileva', 'DeltaVia', 'Cairovia', 'Gizamed', 'Misrlina', 'SahraLab'];
+
 const EXTRA_PHARMACY_NAMES = [
   'الأمل', 'الحياة', 'السلام', 'النهضة', 'الرواد', 'المروة', 'العروبة', 'الشرق',
   'الفردوس', 'الياسمين', 'النخيل', 'الوفاء', 'الأمانة', 'البركة', 'الكوثر', 'الصفا',
@@ -220,7 +223,7 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     for (const rx of variants) {
       const exemplar = rx ? rxPool[ri++ % rxPool.length] : otcPool[oi++ % otcPool.length];
       const serial = catalogue.length - MEDICINES.length - MARKET_EXAMPLES.length;
-      const family = ['Nileva', 'DeltaVia', 'Cairovia', 'Gizamed', 'Misrlina', 'SahraLab'][serial % 6];
+      const family = CATALOGUE_BRANDS[serial % CATALOGUE_BRANDS.length];
       const generic = exemplar.generic.replace(/[^a-z ]/gi, '');
       catalogue.push({ ...exemplar, brand: `${family} ${generic} ${pad(serial + 1, 3)}`, manufacturer: `${family} Labs` });
     }
@@ -233,7 +236,8 @@ export function buildDataset(size: 'small' | 'large', asOf: Date) {
     }
     // A real EAN-13 under the Egyptian GS1 prefix: twelve digits plus the check digit computed from them.
     identifiers.push({ id: id('medicine_identifiers', m * 2 + 1), medicineId, type: 'BARCODE', value: ean13(`622${pad(m + 1, 9)}`), createdAt: origin });
-    return { id: medicineId, genericName: entry.generic, brandName: entry.brand, activeIngredient: entry.ingredient,
+    const brandName = m < MEDICINES.length ? `${CATALOGUE_BRANDS[m % CATALOGUE_BRANDS.length]} ${entry.generic} ${entry.strength}` : entry.brand;
+    return { id: medicineId, genericName: entry.generic, brandName, activeIngredient: entry.ingredient,
       strength: entry.strength, dosageForm: entry.form, packSize: entry.pack, manufacturer: entry.manufacturer,
       requiresPrescription: entry.rx, isSimulated: true, description: null, ...stamp(origin) } satisfies Prisma.MedicineCreateManyInput;
   });
