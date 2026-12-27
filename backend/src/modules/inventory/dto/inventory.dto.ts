@@ -56,7 +56,14 @@ export class InventoryListQueryDto extends PaginationQueryDto {
 
   @ApiPropertyOptional({ description: 'Only rows with 5 or fewer units on hand' })
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  // Reads the raw query value: implicit conversion turns the string 'false'
+  // into true, which silently filtered every list to low stock.
+  @Transform(({ obj, key }) => {
+    const raw = (obj as Record<string, unknown>)[key];
+    if (typeof raw === 'boolean') return raw;
+    if (typeof raw === 'string') return raw.toLowerCase() === 'true';
+    return raw;
+  })
   @IsBoolean()
   lowStock?: boolean;
 }

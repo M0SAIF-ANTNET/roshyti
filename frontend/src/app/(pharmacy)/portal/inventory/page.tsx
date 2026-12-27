@@ -42,7 +42,7 @@ export default function InventoryPage() {
     if (new URLSearchParams(window.location.search).get('low') === '1') setLowStock(true);
   }, []);
   const [page, setPage] = useState(1);
-  const query = useInventory({ q: term.trim(), lowStock, page, limit: 10 });
+  const query = useInventory({ q: term.trim(), lowStock: lowStock || undefined, page, limit: 10 });
   const actions = useInventoryActions();
 
   const [addOpen, setAddOpen] = useState(false);
